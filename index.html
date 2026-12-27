@@ -451,7 +451,7 @@ h2{font-family:Rajdhani,Outfit,sans-serif;text-transform:uppercase;letter-spacin
 #floP.off #flScr{display:none}#floP.off .needlink{opacity:.38;pointer-events:none;filter:saturate(.4)}
 .floff{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px dashed rgb(var(--M2) / .5);background:rgb(var(--M3) / .08)}
 .floff b{font:700 16px Rajdhani,Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--m1)}.floff span{grid-column:1;font-size:13px;color:var(--dim)}.floff button{grid-row:1/3;grid-column:2}
-.floff[hidden],.ckf[hidden],.flpk[hidden]{display:none}.flpk{display:flex;gap:6px;align-items:center;margin-left:auto}.flpk button{min-height:34px;padding:0 10px;font-size:13px}.flpk .muted{font-size:12px;white-space:nowrap}.panel[data-tab=pads] .hd{display:flex;align-items:center;gap:10px}
+.floff[hidden],.ckf[hidden],.flpk[hidden]{display:none}#slotAct .slx.arm{color:#fff;background:linear-gradient(180deg,#ff6b6b,#b3202e);border-color:#ff6b6b}.flpk{display:flex;gap:6px;align-items:center;margin-left:auto}.flpk button{min-height:34px;padding:0 10px;font-size:13px}.flpk .muted{font-size:12px;white-space:nowrap}.panel[data-tab=pads] .hd{display:flex;align-items:center;gap:10px}
 .flscr{background:#000;border:1px solid rgb(var(--G3) / .7);border-radius:14px;padding:8px 12px 10px;display:grid;gap:4px;font-family:Rajdhani,Outfit,sans-serif;box-shadow:inset 0 0 0 3px #0b0a0f,0 0 24px rgb(var(--M3) / .12)}
 .fls-a{display:flex;align-items:center;gap:8px;min-width:0}.fls-a .badge{width:18px;height:19px;flex:none}
 .fls-a b{font-weight:700;font-size:18px;letter-spacing:.08em;color:var(--g1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -573,7 +573,7 @@ function renderSeq(){
 function render(){
  $('fx').innerHTML=FX.map(knobHTML).join('');FX.forEach(o=>knobDraw(o.k));
  $('pads').innerHTML=[...VOICES,...slotNames.map((_,i)=>'Slot '+(i+1))].map((p,i)=>`<button class="pad${i>7?' s':''}" data-p="${i}"><b id="pn${i}">${p}</b><kbd>${KEYS[i].toUpperCase()}</kbd></button>`).join('');
- $('slots').innerHTML=`<div class="stiles">${slotNames.map((n,j)=>`<button class="stile" data-sel="${j}" aria-pressed="false"><span class="nm"><b>Slot ${j+1}</b><span id="sn${j}">${n}</span></span><span class="sw"><canvas id="sw${j}" width="300" height="46" aria-hidden="true"></canvas></span></button>`).join('')}</div><div id="slotAct"><button data-g="0">Grab</button><label class="btn">Load<input type="file" accept="audio/*" data-l="0" hidden></label><button data-d="0">Spin</button><button data-e="0">Edit</button></div>`;
+ $('slots').innerHTML=`<div class="stiles">${slotNames.map((n,j)=>`<button class="stile" data-sel="${j}" aria-pressed="false"><span class="nm"><b>Slot ${j+1}</b><span id="sn${j}">${n}</span></span><span class="sw"><canvas id="sw${j}" width="300" height="46" aria-hidden="true"></canvas></span></button>`).join('')}</div><div id="slotAct"><button data-g="0">Grab</button><label class="btn">Load<input type="file" accept="audio/*" data-l="0" hidden></label><button data-d="0">Spin</button><button data-e="0">Edit</button><button data-x="0" class="slx">Clear</button></div>`;
  $('preset').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.n}</option>`).join('')+'<option value="custom">Custom</option>';
  $('preset').value=PRESETS[S.preset]?S.preset:'custom';
  renderSeq();
@@ -784,6 +784,9 @@ function midiSend(msg,t){if(!M.out)return;try{M.out.send(msg,t==null?undefined:p
 
 /* ---------- sampler ---------- */
 function drawWave(j){const c=$('sw'+j),x=c.getContext('2d'),w=c.width,h=c.height,b=slots[j];x.clearRect(0,0,w,h);if(!b)return;const d=b.getChannelData(0),st=Math.max(1,Math.floor(d.length/w));x.fillStyle='#72dcc2';for(let i=0;i<w;i++){let m=0;for(let k=i*st;k<(i+1)*st&&k<d.length;k+=4)m=Math.max(m,Math.abs(d[k]));const y=Math.min(1,m*1.4)*h/2;x.fillRect(i,h/2-y,1,y*2||1)}}
+function slotDisarm(b){clearTimeout(+b.dataset.arm);delete b.dataset.arm;b.textContent='Clear';b.classList.remove('arm')}
+/* empty a sampler slot: the sound, its saved copy on the phone, and its pad */
+function clearSlot(j){slots[j]=null;clearTimeout(pT['slot'+j]);kvSet('slot'+j,null);slotNames[j]='Empty';$('sn'+j).textContent='Empty';$('pn'+(8+j)).textContent='Empty';drawWave(j);if(j===E.slot)edReset();setTimeout(()=>{if(S.tab==='tracks')renderTracks()},0);$('note').textContent=`Slot ${j+1} cleared`}
 function setSlot(j,b,name){slots[j]=b;persist('slot'+j,b,name);setTimeout(()=>{if(S.tab==='tracks')renderTracks()},0);slotNames[j]=name;$('sn'+j).textContent=name;$('pn'+(8+j)).textContent=name.length>12?'Slot '+(j+1):name;drawWave(j);if(j===E.slot)edReset()}
 /* take the last len samples from a capture ring. While the beat plays, end on the last bar line so grabs loop in time */
 let takeId=0;
@@ -944,6 +947,7 @@ $('slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.sel!=null){selSlot(+b.dataset.sel);return}
  if(b.dataset.g!=null)grab(+b.dataset.g);
  else if(b.dataset.e!=null){edSelect(+b.dataset.e);showTab('chop')}
+ else if(b.dataset.x!=null){const j=+b.dataset.x;if(!slots[j])return;if(!b.dataset.arm){b.dataset.arm=setTimeout(()=>slotDisarm(b),2500);b.textContent='Tap again';b.classList.add('arm');return}slotDisarm(b);clearSlot(j)}
  else if(b.dataset.d!=null){const j=+b.dataset.d;if(!slots[j])return;ensureAudio();loadDeck(slots[j],'Slot '+(j+1)+': '+slotNames[j],false);D.playing=true;D.slew=.00025;deckTarget();deckUI()}});
 $('slots').addEventListener('change',e=>{const j=e.target.dataset.l;if(j==null)return;const f=e.target.files[0];if(f)loadFile(f,(b,n)=>setSlot(+j,b,n));e.target.value=''});
 $('grabBars').onchange=e=>{S.grabBars=+e.target.value;save()};
@@ -1819,7 +1823,7 @@ $('takesX').onclick=()=>{$('takesBox').hidden=true};$('takesOpen').onclick=()=>{
 (function(){const nt=$('note');let t;new MutationObserver(()=>{if(!nt.textContent.trim())return;placeTop();nt.classList.add('on');clearTimeout(t);t=setTimeout(()=>nt.classList.remove('on'),5500)}).observe(nt,{childList:true,characterData:true,subtree:true});nt.onclick=()=>nt.classList.remove('on')})();
 /* sampler slot picker */
 function selSlot(j){S.slotSel=j;document.querySelectorAll('.stile').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sel===j));
- const a=$('slotAct');if(!a)return;a.querySelector('[data-g]').dataset.g=j;a.querySelector('[data-l]').dataset.l=j;a.querySelector('[data-d]').dataset.d=j;a.querySelector('[data-e]').dataset.e=j;
+ const a=$('slotAct');if(!a)return;a.querySelector('[data-g]').dataset.g=j;a.querySelector('[data-l]').dataset.l=j;a.querySelector('[data-d]').dataset.d=j;a.querySelector('[data-e]').dataset.e=j;const x=a.querySelector('[data-x]');x.dataset.x=j;slotDisarm(x);
  a.querySelector('[data-g]').textContent=`Grab into ${j+1}`}
 /* beat grid: half the steps at a time when the screen is narrow */
 function seqFit(){const s=$('seq');if(!s)return;const full=(s.clientWidth-90)/16>=21,b=$('seqHalf');
@@ -2130,7 +2134,7 @@ body.tcompact #tabs .sec{display:none}body.tcompact #tabs .more{display:flex}
 .stile .sw{position:relative;flex:1 1 0;min-height:16px;border-radius:8px;overflow:hidden;background:#0c0b10}
 .stile canvas{position:absolute;inset:0;width:100%;height:100%}
 .stile[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--g2);background:rgb(var(--G2) / .08)}
-#slotAct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+#slotAct{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:none}#slotAct>*{padding:0 4px;justify-content:center;text-align:center;line-height:1.15}@media(max-width:420px){#slotAct>*{font-size:13px}}
 #slotAct>*{justify-content:center;min-width:0;font-size:14px}
 /* chop */
 #chopP .cvw{min-height:110px}
