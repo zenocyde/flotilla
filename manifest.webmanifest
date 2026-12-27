@@ -1,16 +1,29 @@
 {
-  "name": "Goldenmint Deck",
-  "short_name": "Goldenmint",
-  "description": "Companion deck for the FM-1 running Goldenmint: tape, tracks, pads, beats, effects and sampler.",
+  "name": "Flotilla Deck",
+  "short_name": "Flotilla",
+  "description": "Companion deck for the FM-1 running Flotilla: control the FM-1 over the link, plus tape, tracks, pads, beats, effects and sampler.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#101010",
-  "theme_color": "#090909",
+  "background_color": "#0f0e13",
+  "theme_color": "#08080b",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
