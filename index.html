@@ -187,6 +187,7 @@ input[type=range]{accent-color:var(--g2)}
         </div>
         <div class="lksw" id="lkSw" role="group" aria-label="Center colours"></div>
         <label class="ckf"><input type="checkbox" id="lkSync"> Keep the app and the FM-1 on the same center colour</label>
+        <div class="flrow"><span class="muted">Faceplate</span><div class="fpsel" id="fpSel" role="group" aria-label="Faceplate"><button data-fp="carbon">Carbon</button><button data-fp="gun">Gunmetal</button><button data-fp="steel">Steel</button><button data-fp="matte">Matte</button><button data-fp="olive">Olive</button></div></div>
         <p class="muted" id="lkNote">The wing metal isn’t on the link yet: set it on the FM-1 too, with PRESETS on the HOME picker.</p>
       </div>
     </div>
@@ -471,6 +472,10 @@ h2{font-family:Rajdhani,Outfit,sans-serif;text-transform:uppercase;letter-spacin
 .fll .fla,.fll .flb{font:600 10px Rajdhani,Outfit,sans-serif;letter-spacing:.06em;color:var(--dim);grid-row:2;white-space:nowrap}
 .fll input{grid-row:2;grid-column:2;width:100%;accent-color:var(--m2);height:30px}
 .flc{grid-column:1/-1;justify-content:center;min-height:36px!important}
+.fll{grid-template-columns:1fr 1fr!important;grid-template-rows:auto auto auto!important}
+.fll b{grid-column:1!important;grid-row:1}.fll em{grid-column:2!important;grid-row:1!important}
+.fll input{grid-column:1/-1!important;grid-row:2!important;height:24px!important}
+.fll .fla{grid-column:1!important;grid-row:3!important}.fll .flb{grid-column:2!important;grid-row:3!important;text-align:right}
 .fllead .wlm{flex:1 1 0}
 .flchips{display:flex;flex-wrap:wrap;gap:6px}.flchips button{min-height:34px;padding:0 10px;font:700 13px Rajdhani,Outfit,sans-serif;letter-spacing:.08em}
 .flchips button[aria-pressed=true]{color:var(--onM);background:linear-gradient(180deg,var(--m2),var(--m3));border-color:var(--m2)}
@@ -545,7 +550,7 @@ const FX=[
 ];
 const FXM=Object.fromEntries(FX.map(o=>[o.k,o]));
 const toSeq=r=>r.map(s=>[...s].map(c=>c==='x'));
-const S={bpm:84,swing:.32,preset:'lofi',seq:toSeq(PRESETS.lofi.r),fx:{},mix:{a:.85,b:.8,d:.75,x:0,m:.8},pitch:0,loop:true,grabBars:1,grabSrc:'live',clock:false,tab:'tape',trSel:0,trPage:'Sample',tracks:null,tape:{bars:4,speed:1,fb:.8,wow:.2,vol:[.9,.9,.9,.9,.9,.9],src:'live',arm:0,mute:[false,false,false,false,false,false],auto:false},ctl:null,follow:true,wl:{on:false,boost:3,gate:'norm',hear:false,aec:true},look:{c:0,w:0,sync:true},flo:{recApp:false,pan:0,padKeys:false,padBase:53}};
+const S={bpm:84,swing:.32,preset:'lofi',seq:toSeq(PRESETS.lofi.r),fx:{},mix:{a:.85,b:.8,d:.75,x:0,m:.8},pitch:0,loop:true,grabBars:1,grabSrc:'live',clock:false,tab:'tape',trSel:0,trPage:'Sample',tracks:null,tape:{bars:4,speed:1,fb:.8,wow:.2,vol:[.9,.9,.9,.9,.9,.9],src:'live',arm:0,mute:[false,false,false,false,false,false],auto:false},ctl:null,follow:true,wl:{on:false,boost:3,gate:'norm',hear:false,aec:true},look:{c:0,w:0,sync:true,fp:'carbon'},flo:{recApp:false,pan:0,padKeys:false,padBase:53}};
 FX.forEach(o=>S.fx[o.k]=o.d);
 
 let ctx=null;const N={};
@@ -1707,9 +1712,11 @@ function applyLook(){
  ['M1','M2','M3'].forEach((k,i)=>{r.setProperty('--'+k,A[i].join(' '));FLPAL[k]=A[i].join(',')});
  const lum=a=>(.2126*a[0]+.7152*a[1]+.0722*a[2])/255;
  r.setProperty('--onM',lum(A[1])<.45?'#f5f3fb':'#0e0b16');r.setProperty('--onG',lum(G[1])<.45?'#f5f3fb':'#121118');
- flRecolor();lookUI();
+ flRecolor();lookUI();applyPlate();
  try{for(let j=0;j<slots.length;j++)if(slots[j])drawWave(j)}catch(e){}
 }
+function applyPlate(){const fp=S.look.fp||'carbon',h=document.documentElement;[...h.classList].filter(c=>c.startsWith('fp-')).forEach(c=>h.classList.remove(c));h.classList.add('fp-'+fp);
+ document.querySelectorAll('#fpSel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fp===fp))}
 function setLook(c,w,send){if(c!=null)S.look.c=c;if(w!=null)S.look.w=w;applyLook();save();if(send&&FL.linked&&S.look.sync&&c!=null)flCC(79,c)}
 /* ---- wiring ---- */
 flBuild();
@@ -1743,6 +1750,7 @@ $('floP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  else if(b.dataset.wipe!=null)flCC(97,+b.dataset.wipe+1);
  else if(b.dataset.view!=null){flCC(88,+b.dataset.view);FL.st[88]=+b.dataset.view;flDirty()}
  else if(b.dataset.sw!=null)setLook(+b.dataset.sw,null,true)});
+$('fpSel').onclick=e=>{const b=e.target.closest('[data-fp]');if(!b)return;S.look.fp=b.dataset.fp;save();applyPlate()};
 $('lkC').onchange=e=>setLook(+e.target.value,null,true);$('lkW').onchange=e=>setLook(null,+e.target.value);
 $('lkSync').onchange=e=>{S.look.sync=e.target.checked;save();if(S.look.sync&&FL.linked)flCC(79,S.look.c)};
 $('flRecApp').onchange=e=>{S.flo.recApp=e.target.checked;save()};
@@ -2241,6 +2249,204 @@ body.tcompact #tabs .sec{display:none}body.tcompact #tabs .more{display:flex}
 @media (max-width:420px){.seg[data-seg=fm] button{font-size:13px;padding:0 2px}}
 .wlr select{max-width:220px}
 @media (max-height:520px) and (orientation:landscape){.wls{display:none}.wlr{min-height:34px}}
+</style>
+<style id="console">
+/* ================= FLIGHT CONSOLE =================
+   Faceplate: the empty areas (carbon to start; others on Flotilla > Setup).
+   Modules: each section is a bolted plate. Controls: keycaps with lamps, toggle switches,
+   recessed LCD selects, fader slots, segment meters. Accent = the centre colour, metal = the wings. */
+:root{--face:linear-gradient(27deg,var(--fp-c) 5px,transparent 5px) 0 5px/20px 20px,linear-gradient(207deg,var(--fp-c) 5px,transparent 5px) 10px 0/20px 20px,linear-gradient(27deg,var(--fp-a) 5px,transparent 5px) 0 10px/20px 20px,linear-gradient(207deg,var(--fp-a) 5px,transparent 5px) 10px 5px/20px 20px,linear-gradient(90deg,var(--fp-b) 10px,transparent 10px) 0 0/20px 20px,linear-gradient(var(--fp-a) 25%,var(--fp-b) 25%,var(--fp-b) 50%,transparent 50%,transparent 75%,var(--fp-c) 75%,var(--fp-c)) 0 0/20px 20px,var(--fp-b);
+ --fp-a:#16161b;--fp-b:#0e0e12;--fp-c:#1b1b21;--fp-hi:rgba(255,255,255,.035);
+ --plate1:#1a1920;--plate2:#121117;--edge:#2c2a34;--edge2:#07070a;--lcd:#05060a;--lamp-off:#2a2830}
+html.fp-gun{--face:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#26262e,#1a1a20)}
+html.fp-steel{--face:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 2px),linear-gradient(180deg,#3a3b43,#2a2b31)}
+html.fp-matte{--face:radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px) 0 0/4px 4px,#0d0d10}
+html.fp-olive{--face:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(180deg,#262a1d,#1a1d14)}
+/* carbon twill weave, or a brushed / matte plate */
+html,body{background-color:var(--fp-b)}
+html body{filter:none}
+html.fp-carbon body,html:not([class*="fp-"]) body{
+ background:
+  linear-gradient(27deg,var(--fp-c) 5px,transparent 5px) 0 5px,
+  linear-gradient(207deg,var(--fp-c) 5px,transparent 5px) 10px 0,
+  linear-gradient(27deg,var(--fp-a) 5px,transparent 5px) 0 10px,
+  linear-gradient(207deg,var(--fp-a) 5px,transparent 5px) 10px 5px,
+  linear-gradient(90deg,var(--fp-b) 10px,transparent 10px),
+  linear-gradient(var(--fp-a) 25%,var(--fp-b) 25%,var(--fp-b) 50%,transparent 50%,transparent 75%,var(--fp-c) 75%,var(--fp-c));
+ background-color:var(--fp-b);background-size:20px 20px}
+html.fp-gun body,html.fp-steel body,html.fp-olive body,html.fp-matte body{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),var(--face)}
+
+/* ---- modules: bolted plates with four screws ---- */
+.panel,.top,#tabs,.dock,.sheet,.htools,#takesBox{
+ --scr:radial-gradient(circle,#4a4852 0 1.6px,#16151a 2.2px,#000 2.8px,transparent 3.2px);
+ background:var(--scr) 7px 7px/7px 7px no-repeat,var(--scr) calc(100% - 7px) 7px/7px 7px no-repeat,
+  var(--scr) 7px calc(100% - 7px)/7px 7px no-repeat,var(--scr) calc(100% - 7px) calc(100% - 7px)/7px 7px no-repeat,
+  linear-gradient(180deg,rgba(255,255,255,.035),rgba(0,0,0,.25)),var(--face)!important;
+ border:1px solid var(--edge2)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(255,255,255,.025),0 2px 10px rgba(0,0,0,.55)!important}
+.panel{border-radius:10px!important}
+.top{border-radius:0!important;border-width:0 0 1px!important;backdrop-filter:none}
+/* engraved section labels */
+.pin>.hd h2,.flh{font:700 13px Rajdhani,Outfit,sans-serif!important;letter-spacing:.18em!important;text-transform:uppercase;color:#cfcbe0!important;display:flex;align-items:center;gap:8px}
+.pin>.hd h2::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--m2);box-shadow:0 0 8px rgb(var(--M2) / .8);flex:none}
+.flh::before{display:none}
+.muted,.flsel span,.ckl,.lbl{letter-spacing:.04em}
+
+/* ---- keycaps ---- */
+button,label.btn{
+ background:linear-gradient(180deg,#2b2a32,#1c1b21 60%,#17161b);
+ border:1px solid #050507;border-radius:6px;color:#dcd9e8;
+ font-family:Rajdhani,Outfit,sans-serif;font-weight:600;letter-spacing:.05em;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -2px 0 rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.035);
+ transition:box-shadow .12s,color .12s,background .12s,transform .06s}
+button:active,label.btn:active{transform:translateY(1px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 0 0 rgba(0,0,0,0)}
+button:hover,label.btn:hover{border-color:#050507}
+/* lit keys: anything switched on gets a glowing lamp strip along the top */
+button.on,button[aria-pressed=true]{
+ background:linear-gradient(180deg,var(--m2) 0 2px,rgb(var(--M3) / .35) 2px,#1d1b26 70%,#17161d)!important;
+ color:var(--m1)!important;border-color:#050507!important;
+ box-shadow:inset 0 2px 6px rgb(var(--M1) / .25),0 0 12px rgb(var(--M2) / .28),inset 0 -2px 0 rgba(0,0,0,.45)!important}
+/* the primary keys keep their colour, as hard lit caps */
+#play,#power,button.gold,.go{background:linear-gradient(180deg,rgb(var(--M1)),rgb(var(--M2)) 55%,rgb(var(--M3)))!important;color:var(--onM)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.35),0 0 14px rgb(var(--M2) / .45)!important;border-color:#050507!important}
+#play.on{background:linear-gradient(180deg,#ff8a8a,#d63a3a 55%,#8f1a22)!important;color:#fff!important}
+#power{background:linear-gradient(180deg,#3a3843,#24232b)!important;color:var(--m1)!important;box-shadow:inset 0 0 0 1px rgb(var(--M2) / .5),0 0 10px rgb(var(--M2) / .25)!important}
+/* record keys are red, guarded */
+#dRec,#tRec,#flRec,#flTRec,#rec{background:linear-gradient(180deg,#3a1d22,#25131a)!important;color:#ffb3b3!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(255,90,90,.25),inset 0 -2px 0 rgba(0,0,0,.5)!important}
+#dRec.on,#tRec.on,#flRec.on,#flTRec.on,#rec.on,.dock.rec #dRec{background:linear-gradient(180deg,#ff7373,#c3202f 60%,#7d121c)!important;color:#fff!important;box-shadow:0 0 16px rgba(255,60,60,.6),inset 0 1px 0 rgba(255,255,255,.3)!important}
+.rdot{background:#ff4d4d!important;box-shadow:0 0 6px #ff4d4d}
+
+/* ---- selector strips (sub-page segments): a recessed rail with lit positions ---- */
+.seg{background:linear-gradient(180deg,#060609,#0d0c11)!important;border:1px solid #000!important;border-radius:8px!important;padding:3px!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.05)!important}
+.seg button{background:transparent!important;box-shadow:none!important;border:0!important;color:#8e8aa0!important;text-transform:uppercase;font:700 12px Rajdhani,Outfit,sans-serif!important;letter-spacing:.12em!important;border-radius:5px!important}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#34323d,#22212a)!important;color:var(--m1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 10px rgb(var(--M2) / .25),inset 0 -2px 0 var(--m2)!important}
+
+/* ---- LCD readouts (selects, number fields) ---- */
+select,input[type=number],.bpm{background:linear-gradient(180deg,#030406,#0a0b10)!important;color:var(--m1)!important;border:1px solid #000!important;border-radius:5px!important;
+ box-shadow:inset 0 2px 5px rgba(0,0,0,.9),inset 0 0 12px rgb(var(--M3) / .12),0 1px 0 rgba(255,255,255,.05)!important;font-family:Rajdhani,Outfit,sans-serif!important;font-weight:600;letter-spacing:.06em;text-shadow:0 0 6px rgb(var(--M2) / .45)}
+.bpm input{color:var(--m1)!important;text-shadow:0 0 8px rgb(var(--M2) / .6);background:none!important;box-shadow:none!important;border:0!important}
+.bpm button{background:none!important;box-shadow:none!important;border:0!important;color:#bdb9cf!important}
+option{background:#0a0a0e;color:#e4e1f0}
+
+/* ---- faders ---- */
+input[type=range]:not(.v){-webkit-appearance:none;appearance:none;background:transparent;height:28px;min-width:40px;cursor:pointer}
+input[type=range]:not(.v)::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,transparent 1px 10%),linear-gradient(180deg,#050508,#24222b);border:1px solid #000;
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.06)}
+input[type=range]:not(.v)::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:24px;margin-top:-9px;border-radius:3px;border:1px solid #000;
+ background:linear-gradient(90deg,transparent 45%,var(--m1) 45% 55%,transparent 55%),linear-gradient(180deg,rgb(var(--G1)),rgb(var(--G2)) 50%,rgb(var(--G3)));
+ box-shadow:0 2px 4px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.5),0 0 8px rgb(var(--M2) / .3)}
+input[type=range]:not(.v)::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(180deg,#000,#121117)}
+input[type=range]:not(.v)::-moz-range-thumb{width:14px;height:24px;border-radius:3px;border:1px solid #000;background:linear-gradient(180deg,rgb(var(--G1)),rgb(var(--G3)))}
+input[type=range].v{accent-color:var(--m2)}
+
+/* ---- toggle switches (checkboxes) ---- */
+.ckf input[type=checkbox],input[type=checkbox]{-webkit-appearance:none;appearance:none;width:34px!important;height:18px!important;flex:none;border-radius:9px;position:relative;cursor:pointer;margin:0;
+ background:linear-gradient(180deg,#000,#141318);border:1px solid #000;box-shadow:inset 0 2px 4px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.06);transition:background .15s}
+input[type=checkbox]::after{content:"";position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;
+ background:linear-gradient(180deg,rgb(var(--G1)),rgb(var(--G3)));box-shadow:0 1px 3px rgba(0,0,0,.8);transition:left .15s}
+input[type=checkbox]:checked{background:linear-gradient(180deg,rgb(var(--M3)),rgb(var(--M2)));box-shadow:inset 0 2px 4px rgba(0,0,0,.5),0 0 10px rgb(var(--M2) / .5)}
+input[type=checkbox]:checked::after{left:17px}
+
+/* ---- lamps and meters ---- */
+.pill .dot,.dot{background:var(--lamp-off)!important;box-shadow:inset 0 1px 1px rgba(0,0,0,.8)!important}
+.pill.live .dot,#connect.live .dot{background:radial-gradient(circle at 40% 35%,#fff,var(--m1) 35%,var(--m2))!important;box-shadow:0 0 8px var(--m2),0 0 2px #fff!important}
+.pill{border-radius:6px!important}
+.ckm,.flsteps{background:#030305!important;border:1px solid #000;border-radius:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.9)}
+.ckm b,#wlLvl{background:repeating-linear-gradient(90deg,var(--m1) 0 4px,transparent 4px 6px)!important;box-shadow:0 0 6px rgb(var(--M2) / .5)}
+#ckLvl.hot,.ckm b.hot{background:repeating-linear-gradient(90deg,#ff6b6b 0 4px,transparent 4px 6px)!important}
+.ckv.live,.flst.live{color:var(--m1)!important;text-shadow:0 0 6px rgb(var(--M2) / .6)}
+
+/* ---- screens: bezelled glass ---- */
+.cvw,.flscr,.cklog{border-radius:6px!important;border:2px solid #000!important;
+ box-shadow:inset 0 0 0 1px rgb(var(--G3) / .35),inset 0 0 24px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.04),0 0 18px rgb(var(--M3) / .12)!important;
+ background-color:#040406!important}
+.cvw::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:repeating-linear-gradient(180deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),linear-gradient(160deg,rgba(255,255,255,.05),transparent 40%)}
+.cklog span{font-family:Rajdhani,Outfit,sans-serif;letter-spacing:.05em}
+
+/* ---- rail and dock ---- */
+#tabs button{background:transparent!important;box-shadow:none!important;border:0!important;color:#8f8ba2!important;text-transform:uppercase;font:700 10px Rajdhani,Outfit,sans-serif!important;letter-spacing:.1em!important}
+#tabs button svg{filter:drop-shadow(0 0 0 transparent)}
+#tabs button[aria-current=true]{color:var(--m1)!important;background:linear-gradient(90deg,rgb(var(--M3) / .25),transparent)!important}
+#tabs button[aria-current=true] svg{filter:drop-shadow(0 0 5px rgb(var(--M2) / .9))}
+#tabs button[aria-current=true]::after{background:var(--m1)!important;box-shadow:0 0 8px var(--m2)}
+.dk-tr button{font:700 15px Rajdhani,Outfit,sans-serif!important}
+.dk-tr button.has{color:var(--m1)!important}
+.dk-tr button.mu{color:#5b5868!important;text-decoration:line-through}
+
+/* ---- pads: rubber pads with a lit rim ---- */
+.pad{background:radial-gradient(120% 90% at 50% 0%,#2a2930,#18171c 70%)!important;border:1px solid #000!important;border-radius:8px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -3px 6px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03)!important;
+ justify-content:center!important;padding:6px 10px!important;overflow:hidden}
+.pad b{font:700 14px Rajdhani,Outfit,sans-serif!important;letter-spacing:.08em;text-transform:uppercase;color:#d7d4e4!important}
+.pad.s b{color:var(--m1)!important}
+.pad.hit{background:radial-gradient(120% 120% at 50% 50%,var(--m1),var(--m2) 60%,var(--m3))!important;box-shadow:0 0 18px rgb(var(--M2) / .7)!important;transform:scale(.97)}
+.pad.hit b{color:var(--onM)!important}
+
+/* ---- step grid: lamp buttons ---- */
+.cells button{background:linear-gradient(180deg,#1f1e25,#141318)!important;border:1px solid #000!important;border-radius:3px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important}
+.cells button.on{background:radial-gradient(circle at 50% 40%,#fff 0,var(--m1) 30%,var(--m2) 70%,var(--m3))!important;box-shadow:0 0 8px rgb(var(--M2) / .6)!important}
+.cells button.now{box-shadow:inset 0 0 0 2px rgb(var(--G1) / .8)!important}
+
+/* ---- swatches keep their own colour ---- */
+.lksw button,.lksw button[aria-pressed=true]{background:linear-gradient(180deg,var(--a),var(--b))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 2px rgba(0,0,0,.8)!important}
+.lksw button[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}
+
+/* ---- tiles (sampler slots, track list, knob cards) as small inset modules ---- */
+.stile,.fll,.flk,.cr,.ck,.strip{background:linear-gradient(180deg,#141318,#0f0e13)!important;border:1px solid #000!important;border-radius:6px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.045),inset 0 0 0 1px rgba(255,255,255,.02)!important}
+.stile[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--m2),0 0 10px rgb(var(--M2) / .3)!important;color:inherit!important}
+
+/* ---- portrait and everywhere ---- */
+#tapeP .tw2{flex:1 1 auto;min-height:0}#tapeP #tapeW{flex:1 1 auto;min-height:150px}
+.pg[data-p=look] .lkgrid .flsel:first-child{display:none}.pg[data-p=look] .lkgrid{grid-template-columns:1fr}
+.pg[data-p=look] .lkgrid .flsel{flex-direction:row;align-items:center;gap:8px}
+.lksw{grid-template-columns:repeat(auto-fill,minmax(26px,1fr))!important}.lksw button{min-height:26px!important}
+.fpsel{flex-wrap:nowrap}.fpsel button{padding:0 7px}
+@media (max-width:700px) and (orientation:portrait){#tabs button{letter-spacing:.03em!important;font-size:9.5px!important}}
+/* ---- faceplate picker ---- */
+.fpsel{display:flex;gap:6px;flex-wrap:wrap}
+.fpsel button{min-height:30px;padding:0 10px;font-size:12px}
+
+/* ================= PHONE SIDEWAYS: three columns, nothing cut off =================
+   rail | header over the page | loop recorder as a vertical strip on the right */
+@media (max-height:520px) and (orientation:landscape){
+ body{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto minmax(0,1fr)!important}
+ #tabs{grid-column:1!important;grid-row:1/3!important;justify-content:space-evenly!important;gap:0!important;padding:4px 3px!important;padding-left:max(3px,var(--sl))!important;overflow:hidden}
+ #tabs button{flex:1 1 0!important;min-height:0!important;max-height:56px;width:58px!important;gap:1px!important;padding:2px 0!important}
+ #tabs button svg{width:20px;height:20px}
+ body>.top{grid-column:2!important;grid-row:1!important;padding:4px 8px!important;padding-right:8px!important;min-height:0}
+ body:not(.ondock)>.top{padding-right:max(8px,var(--sr))!important}
+ .top button,.top select,.top input[type=number]{min-height:36px!important}
+ #stage{grid-column:2!important;grid-row:2!important;padding:2px 8px max(4px,var(--sb))!important;min-height:0}
+ body:not(.ondock) #stage{padding-right:max(8px,var(--sr))!important}
+ body.ondock .dock{grid-column:3!important;grid-row:1/3!important;display:flex!important;flex-direction:column;gap:4px!important;width:auto;
+  padding:6px 6px max(6px,var(--sb))!important;padding-right:max(6px,var(--sr))!important;border-width:0 0 0 1px!important;justify-content:space-between}
+ .dock #dRec{min-width:0!important;width:54px;flex:0 0 auto;min-height:40px!important;padding:0!important;flex-direction:column;gap:0;font-size:11px}
+ .dock .dk-tr{display:flex!important;flex-direction:column;gap:3px!important;flex:1 1 0;min-height:0}
+ .dock .dk-tr button{flex:1 1 0;min-height:0!important;width:54px;max-height:44px}
+ .dock #dUndo{width:54px;min-height:32px!important;flex:0 0 auto;padding:0!important;justify-content:center}
+ .dock .dk-pos{top:0;bottom:auto}
+ .pin{padding:8px 10px!important}
+ .top h1{font-size:15px!important}.top .bpm{max-width:124px;flex:0 1 124px!important}.top .bpm input{width:40px}.top #tap{padding:0 10px}
+ .top #connect{max-width:none!important;flex:1 1 auto!important}
+ .pg[data-of=flo][data-p=live].on{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important}
+ .pin select{font-size:14px}
+ .pg[data-of=flo][data-p=look].on{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-auto-rows:min-content}
+ .pg[data-p=look]>.fllead{grid-column:1!important;grid-row:1!important}
+ .pg[data-p=look]>.flrow:not(.fllead):not(:has(.fpsel)){grid-column:1;grid-row:2}
+ .pg[data-p=look]>.lkgrid{grid-column:1;grid-row:3;grid-template-columns:1fr!important}
+ .pg[data-p=look] .lkgrid .flsel:first-child{display:none}
+ .pg[data-p=look] .lkgrid .flsel{flex-direction:row!important;align-items:center!important;gap:8px!important}
+ .pg[data-p=look]>.flrow:has(.fpsel){grid-column:1;grid-row:4}
+ .pg[data-p=look] .fpsel{flex-wrap:nowrap}.pg[data-p=look] .fpsel button{padding:0 7px;min-height:30px!important}
+ .pg[data-p=look]>.lksw{grid-column:2!important;grid-row:1/4!important;grid-template-columns:repeat(auto-fill,minmax(26px,1fr))}
+ .pg[data-p=look] .lksw button{min-height:26px}
+ .pg[data-p=look]>.ckf{grid-column:2!important;grid-row:4!important}
+ .pg[data-p=look] .fllead .wlm button,.pg[data-p=look] .wlm button{min-height:32px!important}
+ .cr .crn{min-height:34px!important}.ctl{gap:4px!important}
+ /* toasts sit over the page, not the header */
+}
 </style>
 </body>
 </html>
