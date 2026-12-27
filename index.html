@@ -348,7 +348,7 @@ input.v{writing-mode:vertical-lr;direction:rtl;height:160px;width:30px}
 </style>
 <section class="wrap two">
   <div class="panel" data-tab="pads">
-    <div class="hd"><h2>Pads</h2><span class="khint">Keys 1–4, Q–R, A–F, Z–V</span></div>
+    <div class="hd"><h2>Pads</h2><span class="khint">Keys 1–4, Q–R, A–F, Z–V</span><div class="flpk" id="flPk"><button id="flPadKeys" aria-pressed="false">FM-1 keys</button><button id="flPadBase">Pad 1 key</button><span class="muted" id="flPadNote"></span></div></div>
     <div id="pads"></div>
   </div>
   <div class="panel" data-tab="beat">
@@ -451,7 +451,7 @@ h2{font-family:Rajdhani,Outfit,sans-serif;text-transform:uppercase;letter-spacin
 #floP.off #flScr{display:none}#floP.off .needlink{opacity:.38;pointer-events:none;filter:saturate(.4)}
 .floff{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px dashed rgb(var(--M2) / .5);background:rgb(var(--M3) / .08)}
 .floff b{font:700 16px Rajdhani,Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--m1)}.floff span{grid-column:1;font-size:13px;color:var(--dim)}.floff button{grid-row:1/3;grid-column:2}
-.floff[hidden],.ckf[hidden]{display:none}
+.floff[hidden],.ckf[hidden],.flpk[hidden]{display:none}.flpk{display:flex;gap:6px;align-items:center;margin-left:auto}.flpk button{min-height:34px;padding:0 10px;font-size:13px}.flpk .muted{font-size:12px;white-space:nowrap}.panel[data-tab=pads] .hd{display:flex;align-items:center;gap:10px}
 .flscr{background:#000;border:1px solid rgb(var(--G3) / .7);border-radius:14px;padding:8px 12px 10px;display:grid;gap:4px;font-family:Rajdhani,Outfit,sans-serif;box-shadow:inset 0 0 0 3px #0b0a0f,0 0 24px rgb(var(--M3) / .12)}
 .fls-a{display:flex;align-items:center;gap:8px;min-width:0}.fls-a .badge{width:18px;height:19px;flex:none}
 .fls-a b{font-weight:700;font-size:18px;letter-spacing:.08em;color:var(--g1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -545,7 +545,7 @@ const FX=[
 ];
 const FXM=Object.fromEntries(FX.map(o=>[o.k,o]));
 const toSeq=r=>r.map(s=>[...s].map(c=>c==='x'));
-const S={bpm:84,swing:.32,preset:'lofi',seq:toSeq(PRESETS.lofi.r),fx:{},mix:{a:.85,b:.8,d:.75,x:0,m:.8},pitch:0,loop:true,grabBars:1,grabSrc:'live',clock:false,tab:'tape',trSel:0,trPage:'Sample',tracks:null,tape:{bars:4,speed:1,fb:.8,wow:.2,vol:[.9,.9,.9,.9,.9,.9],src:'live',arm:0,mute:[false,false,false,false,false,false],auto:false},ctl:null,follow:true,wl:{on:false,boost:3,gate:'norm',hear:false,aec:true},look:{c:0,w:0,sync:true},flo:{recApp:false,pan:0}};
+const S={bpm:84,swing:.32,preset:'lofi',seq:toSeq(PRESETS.lofi.r),fx:{},mix:{a:.85,b:.8,d:.75,x:0,m:.8},pitch:0,loop:true,grabBars:1,grabSrc:'live',clock:false,tab:'tape',trSel:0,trPage:'Sample',tracks:null,tape:{bars:4,speed:1,fb:.8,wow:.2,vol:[.9,.9,.9,.9,.9,.9],src:'live',arm:0,mute:[false,false,false,false,false,false],auto:false},ctl:null,follow:true,wl:{on:false,boost:3,gate:'norm',hear:false,aec:true},look:{c:0,w:0,sync:true},flo:{recApp:false,pan:0,padKeys:false,padBase:53}};
 FX.forEach(o=>S.fx[o.k]=o.d);
 
 let ctx=null;const N={};
@@ -779,7 +779,7 @@ async function initMidi(){
  }catch(e){$('midiState').textContent='MIDI not available here'}
  ctlUI()
 }
-function onMidi(e,port){const[st,n,v]=e.data,ty=st&0xF0;if(st!==0xF8&&st!==0xFE)midiLog(e.data);const fr=flFeed(port||e.target,e.data,e.timeStamp);if(fr===true||st===0xF8||st===0xFE)return;if(st===0xFA||st===0xFB||st===0xFC){if(S.follow&&!S.clock){if(st===0xFC){if(playing)stop()}else if(!playing)play()}return}if(st>=0xF0)return;if(!ctx)ensureAudio();if(ctlMidi(ty,n,v))return;if(S.tab==='tracks'&&ct().mode==='melodic'){if(ty===0x90&&v>0)noteOn(n);else if(ty===0x80||(ty===0x90&&v===0))noteOff(n);return}if(ty===0x90&&v>0&&n>=36&&n<52&&fr!=='fl')pad(n-36)}
+function onMidi(e,port){const[st,n,v]=e.data,ty=st&0xF0;if(st!==0xF8&&st!==0xFE)midiLog(e.data);const fr=flFeed(port||e.target,e.data,e.timeStamp);if(fr===true||st===0xF8||st===0xFE)return;if(st===0xFA||st===0xFB||st===0xFC){if(S.follow&&!S.clock){if(st===0xFC){if(playing)stop()}else if(!playing)play()}return}if(st>=0xF0)return;if(!ctx)ensureAudio();if(fr==='fl'&&flPadKey(ty,n,v))return;if(ctlMidi(ty,n,v))return;if(S.tab==='tracks'&&ct().mode==='melodic'){if(ty===0x90&&v>0)noteOn(n);else if(ty===0x80||(ty===0x90&&v===0))noteOff(n);return}if(ty===0x90&&v>0&&n>=36&&n<52&&fr!=='fl')pad(n-36)}
 function midiSend(msg,t){if(!M.out)return;try{M.out.send(msg,t==null?undefined:performance.now()+(t-ctx.currentTime)*1000)}catch(e){}}
 
 /* ---------- sampler ---------- */
@@ -1686,7 +1686,7 @@ function flRender(){
  }
 }
 function flUI(){
- const L=FL.linked;$('floP').classList.toggle('off',!L);$('flOff').hidden=L;$('flRecApp').closest('label').hidden=!L;
+ const L=FL.linked;$('floP').classList.toggle('off',!L);$('flOff').hidden=L;$('flRecApp').closest('label').hidden=!L;$('flPk').hidden=!L;
  $('flState').textContent=L?'Linked'+(FL.out&&FL.out.name?' · '+FL.out.name:''):FL.finding?'Looking…':M.acc?'Not linked':'MIDI off';$('flState').classList.toggle('live',L);
  if($('ckFl')){$('ckFl').textContent=L?`Linked, link version ${FL.ver}`+(FL.out?` (${FL.out.name})`:''):'Not found. Is Flotilla open on the FM-1?';$('ckFl').classList.toggle('live',L)}
  flLeadUI();flRender();refit()}
@@ -1742,6 +1742,18 @@ $('floP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('lkC').onchange=e=>setLook(+e.target.value,null,true);$('lkW').onchange=e=>setLook(null,+e.target.value);
 $('lkSync').onchange=e=>{S.look.sync=e.target.checked;save();if(S.look.sync&&FL.linked)flCC(79,S.look.c)};
 $('flRecApp').onchange=e=>{S.flo.recApp=e.target.checked;save()};
+/* the FM-1's keys on the app's pads: pad 1 on the key chosen, the next 15 keys up from there. The FM-1 still plays its own note too */
+function flPadName(n){return FNOTE[n%12]+(Math.floor(n/12)-1)}
+function flPadUI(){$('flPadKeys').setAttribute('aria-pressed',!!S.flo.padKeys);$('flPadKeys').classList.toggle('on',!!S.flo.padKeys);const b=S.flo.padBase|0;
+ $('flPadNote').textContent=FL.padLearn?'Press an FM-1 key':S.flo.padKeys?`${flPadName(b)} to ${flPadName(b+15)}`:'';
+ $('flPadBase').classList.toggle('on',!!FL.padLearn)}
+function flPadKey(ty,n,v){
+ if(ty!==0x90||!v)return false;
+ if(FL.padLearn){FL.padLearn=false;S.flo.padBase=n;S.flo.padKeys=true;save();flPadUI();$('note').textContent=`Pad 1 is now ${flPadName(n)}`;return true}
+ if(!S.flo.padKeys)return false;const i=n-(S.flo.padBase|0);if(i<0||i>15)return false;pad(i);return true}
+$('flPadKeys').onclick=()=>{S.flo.padKeys=!S.flo.padKeys;save();flPadUI()};
+$('flPadBase').onclick=()=>{FL.padLearn=!FL.padLearn;flPadUI()};
+flPadUI();
 
 /* ---------- connection check ---------- */
 const MLOG=[];
