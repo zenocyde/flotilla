@@ -200,7 +200,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #latch .sw::after{width:10px;height:10px;margin:-5px}
 
 /* ---------- messages ---------- */
-#toast{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:440px;padding:6px 14px;border-radius:7px;font-size:10px;letter-spacing:.12em;
+#toast{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:640px;padding:6px 14px;border-radius:7px;font-size:10px;letter-spacing:.12em;
  background:rgba(10,10,14,.92);color:rgb(var(--hi));box-shadow:0 0 0 1px rgba(var(--acc),.4),0 6px 18px rgba(0,0,0,.6);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1}
 #rotate{display:none;position:fixed;inset:0;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#07080b}
@@ -443,7 +443,7 @@ let linkState='idle';
 function linkUI(s){if(s)linkState=s;const l=$('linkLamp'),t=$('linkTxt');l.className='lamp'+(FL.linked?' on':FL.finding?' blink':'');
  t.textContent=FL.linked?'FM-1':linkState==='none'?'NO MIDI':FL.finding?'FINDING':'LINK';
  QA('#gLive .fd,#gMix .fd[data-cc]').forEach(e=>e.classList.toggle('off',!FL.linked&&!e.dataset.local));if(window.__slotsReady)slotUI()}
-$('linkBtn').onclick=async()=>{if(await midi()){find();if(!FL.linked)setTimeout(()=>{if(!FL.linked&&!FL.finding)toast('No FM-1 found. Plug it in with Flotilla running, then tap LINK.')},900)}else toast('This browser has no MIDI. Open the deck in MIDIWeb Browser to link the FM-1.')};
+$('linkBtn').onclick=async()=>{if(await midi()){await find();if(!FL.linked)setTimeout(()=>{if(!FL.linked&&!FL.finding){const o=[...FL.acc.outputs.values()].filter(p=>p.state!=='disconnected').map(p=>p.name);toast(o.length?'No answer from: '+o.join(', ')+'. Is Flotilla running?':'No MIDI devices seen. Check the cable, and close other apps using the FM-1.')}},50)}else toast('This browser has no MIDI. Open the deck in MIDIWeb Browser to link the FM-1.')};
 if(navigator.requestMIDIAccess)midi().then(ok=>ok&&find());else linkUI('none');
 
 /* ================= transport ================= */
