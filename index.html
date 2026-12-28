@@ -6,6 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#08090c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flotilla">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="claude:search" content="A landscape pilot console for the FM-1 synth running Flotilla: a scratchable record deck that moves the FM-1's groove, faders for its live controls and mix, a four-slot microphone sampler that sends sounds to the FM-1, and eight hold-to-play effect pads. Gunmetal faceplate with purple backlights.">
 <title>Flotilla Deck</title>
 <style>
 :root{--acc:172,112,255;--acc2:92,36,206;--ink:150,148,170;--hi:216,214,232}
@@ -158,14 +164,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #smpLcd{position:absolute;left:0;right:0;top:0;height:26px;font-size:12px;padding:5px 10px}
 #lenRow{position:absolute;left:0;right:0;top:36px;height:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #lenRow .key{font-size:10px}
-#gRec{left:0;right:0;top:82px;height:74px}
+#gRec{left:0;right:0;top:80px;height:58px}
 #gRec .key{font-size:16px;letter-spacing:.3em;color:#ffb4a8}
 #gRec .key.on{color:#fff;background:linear-gradient(180deg,#4a2226,#2e1517);box-shadow:inset 0 0 20px rgba(255,80,60,.45),0 2px 0 #0b0c0f}
 #gRec .key .lamp.on{background:#ff5a4a;box-shadow:0 0 8px #ff5a4a}
-#smpRow1{position:absolute;left:0;right:0;top:170px;height:54px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#smpRow1{position:absolute;left:0;right:0;top:150px;height:44px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #gClear{position:relative}
-#smpRow2{position:absolute;left:0;right:0;top:236px;height:44px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#smpRow1 .key,#smpRow2 .key{font-size:11px}
+#smpRow2{position:absolute;left:0;right:0;top:204px;height:40px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#smpRow1 .key,#smpRow2 .key,#smpRow3 .key{font-size:11px}
+#smpRow3{position:absolute;left:0;right:0;top:254px;height:44px;display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+#gDel{position:relative}
+#smpRow3 .key{font-size:10px;letter-spacing:.12em}
+#sSend{flex-direction:column;gap:3px}#sSend small{font-size:8px;letter-spacing:.12em;color:#6f6c80;text-transform:none}
+.slot .fm{position:absolute;right:12px;bottom:8px;font-size:9px;letter-spacing:.14em;color:#5c5a6c;display:flex;align-items:center;gap:6px}
+.slot .fm.on{color:rgb(var(--hi))}
 
 /* ---------- pads ---------- */
 #padGrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:10px}
@@ -268,6 +280,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
      <button class="key" id="toDeck">TO DECK</button>
      <button class="key" id="load">LOAD FILE</button>
     </div>
+    <div id="smpRow3">
+     <button class="key" id="sSend"><span>SEND TO FM-1</span><small id="sendSub">link the FM-1 first</small></button>
+     <div class="guard" id="gDel"><button class="key" id="sDel">DELETE ON FM-1</button><i></i></div>
+    </div>
     <input type="file" id="file" accept="audio/*" hidden>
    </div>
   </section>
@@ -280,6 +296,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </div></div>
 <div id="rotate"><svg viewBox="0 0 54 54"><rect x="15" y="6" width="24" height="42" rx="4"/><path d="M8 34a20 20 0 0 0 14 14M8 34l-2 5M8 34l5 1"/></svg><div class="eng">TURN YOUR PHONE SIDEWAYS</div></div>
 <script src="engine.js"></script>
+<script src="flotilla-link.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id),QA=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -386,11 +403,14 @@ function flCC(c,v){flSend([0xBF,c,v&127])}
 function flKnob(c,v){const k=KN[c];if(!k||!FL.linked)return;v=clamp(Math.round(v),k[0],k[1]);FL.k[c]=v;FL.pend[c]=v;if(!FL.q)FL.q=requestAnimationFrame(flFlush)}
 function flFlush(){FL.q=0;for(const c in FL.pend){const k=KN[c],v=FL.pend[c];flSend([0xB0,+c,Math.floor(((v-k[0])*127+Math.floor((k[1]-k[0])/2))/(k[1]-k[0]))])}FL.pend={}}
 const LV=[0,0,0,0];
+/* the samples go through Flotilla's own link library, on this same connection */
+const LK=typeof FlotillaLink==='function'?new FlotillaLink():null;const FMS={full:[false,false,false,false],seconds:[0,0,0,0],free:0};
+if(LK)LK.on('samples',u=>{FMS.full=u.full.slice();FMS.seconds=u.seconds.slice();FMS.free=u.free;slotUI()}).on('change',c=>{if(c.name==='caps')slotUI()});
 function flLive(i,v){v=clamp(Math.round(v),-16,16);if(LV[i]===v)return;LV[i]=v;flSend([0xB0,14+i,Math.min(127,64+v*4)])}
 function likely(p){const n=(p.name||'')+' '+(p.manufacturer||'');return /felucca|fm1-dock|flotilla|fm-?1|m-?vave/i.test(n)?2:/gs wavetable|microsoft|midi through|virtual|\biac\b|loopmidi|network|session/i.test(n)?0:1}
 async function midi(){
  if(!navigator.requestMIDIAccess){linkUI('none');return false}
- if(!FL.acc){try{FL.acc=await navigator.requestMIDIAccess({sysex:false})}catch(e){linkUI('none');return false}
+ if(!FL.acc){try{FL.acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{FL.acc=await navigator.requestMIDIAccess({sysex:false})}catch(e2){linkUI('none');return false}}
   FL.acc.onstatechange=()=>{wire();clearTimeout(FL.lt);FL.lt=setTimeout(find,400)}}
  wire();return true}
 function wire(){for(const i of FL.acc.inputs.values())i.onmidimessage=e=>feed(i,e.data,e.timeStamp)}
@@ -401,12 +421,14 @@ async function find(){
   FL.got=null;FL.ask=true;
   for(const o of outs.filter(likely).sort((a,b)=>likely(b)-likely(a))){FL.out=o;flCC(80,1);for(let t=0;t<45&&!FL.linked;t++)await new Promise(r=>setTimeout(r,10));if(FL.linked)return}
   FL.out=null}finally{FL.ask=false;FL.finding=false;linkUI()}}
-function linked(v){FL.linked=true;FL.ver=v;FL.in=FL.got;FL.ask=false;toast('FM-1 linked · Flotilla link '+v);linkUI();mixFromFm();liveSend()}
-function lost(){FL.linked=false;FL.in=FL.out=FL.got=null;FL.k={};FL.st={};FL.ticks=[];toast('FM-1 link lost');linkUI();playUI()}
+function linked(v){FL.linked=true;FL.ver=v;FL.in=FL.got;FL.ask=false;if(LK){LK.out=FL.out;LK.in=FL.in;LK.access=FL.acc;LK.version=v;LK.linked=true}toast('FM-1 linked · Flotilla link '+v);linkUI();mixFromFm();liveSend()}
+function lost(){FL.linked=false;if(LK){LK.out=LK.in=null;LK.linked=false;LK.caps=0}FMS.full=[false,false,false,false];FL.in=FL.out=FL.got=null;FL.k={};FL.st={};FL.ticks=[];toast('FM-1 link lost');linkUI();playUI()}
 function feed(port,d,t){
  const st=d[0];
  if(!FL.linked&&FL.ask&&st===0xBF&&d[1]===80&&d[2]>0&&!FL.got)FL.got=port;
  if(port!==FL.in&&port!==FL.got)return;
+ if(st===0xF0){if(LK)LK.hear(d,t);return}
+ if(st===0xBF&&d[1]>=64&&d[1]<=78&&LK)LK.hear(d,t);
  if(st===0xF8){const a=FL.ticks;a.push(t);if(a.length>97)a.shift();if(a.length>=49&&FL.k[40]==null)setBpm(2500*(a.length-1)/(t-a[0]),'fm');return}
  if(st===0xFA){onFmStart();return}
  if(st===0xB0){const c=d[1],k=KN[c];if(k){FL.k[c]=k[0]+Math.floor((d[2]*(k[1]-k[0])+63)/127);if(c===40)setBpm(FL.k[c],'fm');mixFromFm()}return}
@@ -420,7 +442,7 @@ function feed(port,d,t){
 let linkState='idle';
 function linkUI(s){if(s)linkState=s;const l=$('linkLamp'),t=$('linkTxt');l.className='lamp'+(FL.linked?' on':FL.finding?' blink':'');
  t.textContent=FL.linked?'FM-1':linkState==='none'?'NO MIDI':FL.finding?'FINDING':'LINK';
- QA('#gLive .fd,#gMix .fd[data-cc]').forEach(e=>e.classList.toggle('off',!FL.linked&&!e.dataset.local))}
+ QA('#gLive .fd,#gMix .fd[data-cc]').forEach(e=>e.classList.toggle('off',!FL.linked&&!e.dataset.local));if(window.__slotsReady)slotUI()}
 $('linkBtn').onclick=async()=>{if(await midi()){find();if(!FL.linked)setTimeout(()=>{if(!FL.linked&&!FL.finding)toast('No FM-1 found. Plug it in with Flotilla running, then tap LINK.')},900)}else toast('This browser has no MIDI. Open the deck in MIDIWeb Browser to link the FM-1.')};
 if(navigator.requestMIDIAccess)midi().then(ok=>ok&&find());else linkUI('none');
 
@@ -530,14 +552,16 @@ function mixFromFm(){MIXF.forEach(([n,cc],i)=>{if(cc&&FL.k[cc]!=null&&!pads.held
 const SL=[null,null,null,null];
 QA('#lenRow .key').forEach(k=>k.onclick=()=>{S.len=+k.dataset.len;lenUI();save()});
 function lenUI(){QA('#lenRow .key').forEach(k=>{const on=+k.dataset.len===S.len;k.classList.toggle('on',on);k.querySelector('.lamp').classList.toggle('on',on)})}
-const slotEls=[0,1,2,3].map(i=>{const d=document.createElement('div');d.className='slot';d.innerHTML=`<span class="n">SLOT ${i+1}</span><span class="m"></span><canvas></canvas><span class="h">EMPTY</span><i class="bar"></i>`;$('slots').appendChild(d);
- d.addEventListener('pointerdown',async e=>{e.preventDefault();await audio();S.sel=i;slotUI();if(SL[i]&&SL[i].L)playSlot(i);save()});return d});
+const slotEls=[0,1,2,3].map(i=>{const d=document.createElement('div');d.className='slot';d.innerHTML=`<span class="n">SLOT ${i+1}</span><span class="m"></span><canvas></canvas><span class="h">EMPTY</span><span class="fm"><i class="lamp"></i>FM-1</span><i class="bar"></i>`;$('slots').appendChild(d);
+ d.addEventListener('pointerdown',async e=>{e.preventDefault();await audio();S.sel=i;slotUI();if(SL[i]&&SL[i].L)playSlot(i);save()});return d});window.__slotsReady=true;
 function slotUI(){slotEls.forEach((d,i)=>{d.classList.toggle('sel',S.sel===i);d.classList.toggle('rec',R.on&&R.slot===i);const s=SL[i];
  d.querySelector('.m').textContent=s&&s.L?`${(s.L.length/s.sr).toFixed(2)} S${s.bars?` · ${s.bars} BAR${s.bars>1?'S':''}`:''}`:'';
- d.querySelector('.h').textContent=R.on&&R.slot===i?'RECORDING':s&&s.L?(s.name||'TAP TO PLAY'):'EMPTY'});
+ d.querySelector('.h').textContent=R.on&&R.slot===i?'RECORDING':s&&s.L?(s.name||'TAP TO PLAY'):'EMPTY';
+ const fm=d.querySelector('.fm'),has=FL.linked&&FMS.full[i];fm.classList.toggle('on',has);fm.querySelector('.lamp').classList.toggle('on',has);fm.style.visibility=FL.linked&&LK&&LK.caps&1?'visible':'hidden'});
  const s=SL[S.sel];$('smpLcd').textContent=`SLOT ${S.sel+1} · `+(R.on?'RECORDING':s&&s.L?`${(s.L.length/s.sr).toFixed(2)} S`:'EMPTY');
  $('sPlay').disabled=!(s&&s.L);$('toDeck').disabled=!(s&&s.L);$('sClear').disabled=!(s&&s.L);
- QA('#srcRow .key').forEach(k=>{if(k.dataset.src!=='beat')k.disabled=!(SL[+k.dataset.src]&&SL[+k.dataset.src].L)})}
+ QA('#srcRow .key').forEach(k=>{if(k.dataset.src!=='beat')k.disabled=!(SL[+k.dataset.src]&&SL[+k.dataset.src].L)});
+ sendUI()}
 function drawSlots(){slotEls.forEach((d,i)=>{const c=d.querySelector('canvas'),r=c.getBoundingClientRect();if(!r.width)return;const dp=Math.min(3,devicePixelRatio||2);
  c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp);const g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);
  g.fillStyle='rgba(255,255,255,.06)';g.fillRect(0,h/2,w,Math.max(1,dp*.5));const s=SL[i];if(!s||!s.L)return;
@@ -574,6 +598,24 @@ function stopRec(){if(!R.on)return;R.on=false;const end=ctx.currentTime,len=Math
  takeCb=t=>{let pk=0;for(let j=0;j<t.L.length;j+=2)pk=Math.max(pk,Math.abs(t.L[j]));if(pk>.001){const g=Math.min(4,.9/pk);for(let j=0;j<t.L.length;j++){t.L[j]*=g;t.R[j]*=g}}
   SL[i]={L:t.L,R:t.R,sr:ctx.sampleRate,bars,name:'MIC '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})};store(i);slotUI();drawSlots();toast('Recorded into slot '+(i+1))};
  N.cap.send({take:{id:1,end,len}});slotUI()}
+/* to and from the FM-1 (Flotilla 1.0.2.1 and later) */
+let sending=false;const gDel=guard('gDel',3500);
+function canFm(){return FL.linked&&LK&&(LK.caps&1)}
+function sendUI(){const s=SL[S.sel],ok=canFm();
+ $('sSend').disabled=sending||!ok||!(s&&s.L);$('sDel').disabled=sending||!ok||!FMS.full[S.sel];
+ if(!sending)$('sendSub').textContent=!FL.linked?'link the FM-1 first':!ok?'needs Flotilla 1.0.2.1 or later':!(s&&s.L)?'record or load a sound first':'into FM-1 slot '+(S.sel+1)+' · '+Math.min(4.2,s.L.length/s.sr).toFixed(1)+' s'}
+$('sSend').onclick=async()=>{const s=SL[S.sel],i=S.sel;if(!s||!s.L||!canFm())return;
+ if(playing()&&FL.linked){toast('Stop the FM-1 first, then send');return}
+ sending=true;sendUI();const sub=$('sendSub');sub.textContent='encoding';
+ try{const n=s.L.length,m=new Float32Array(n);for(let j=0;j<n;j++)m[j]=(s.L[j]+(s.R?s.R[j]:s.L[j]))/2;
+  const file=FlotillaLink.encode(m,s.sr);
+  const r=await LK.sendSample(i+1,file,{progress:p=>{sub.textContent='sending '+Math.round(p*100)+'%';slotEls[i].querySelector('.bar').style.width=p*100+'%'}});
+  FMS.full[i]=true;toast('On the FM-1 in slot '+(i+1)+' · '+r.seconds.toFixed(2)+' s · pick it as USER '+(i+1))}
+ catch(e){toast('Not sent: '+e.message)}
+ finally{sending=false;slotEls[i].querySelector('.bar').style.width='0';slotUI()}};
+$('sDel').onclick=async()=>{gDel.close();const i=S.sel;if(!canFm())return;sending=true;sendUI();
+ try{const bits=await LK.deleteSample(i+1);FMS.full=[0,1,2,3].map(k=>!!(bits>>k&1));toast('Deleted from FM-1 slot '+(i+1))}
+ catch(e){toast('Not deleted: '+e.message)}finally{sending=false;slotUI()}};
 /* kept between visits */
 let DB=null;function db(){if(DB)return DB;DB=new Promise(ok=>{try{const r=indexedDB.open('flotillaDeck',1);r.onupgradeneeded=()=>r.result.createObjectStore('slots');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}});return DB}
 async function store(i){const d=await db();if(!d)return;try{const tx=d.transaction('slots','readwrite');const s=SL[i];if(s&&s.L)tx.objectStore('slots').put({L:s.L,R:s.R,sr:s.sr,bars:s.bars,name:s.name},i);else tx.objectStore('slots').delete(i)}catch(e){}}
@@ -635,6 +677,7 @@ QA('#srcRow .key').forEach(k=>{const on=k.dataset.src===String(S.src);k.classLis
 (function loop(){platDraw();requestAnimationFrame(loop)})();
 addEventListener('resize',()=>{PR=null;drawSlots()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pads.all()});
+if('serviceWorker' in navigator&&window.isSecureContext&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__fd={S,FL,D,SL,N:()=>N,pads,show,setBpm,feed:(d)=>feed(FL.in,d,performance.now())};
 }
 </script>
