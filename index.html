@@ -134,8 +134,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #deckSide{position:absolute;left:316px;top:0;right:0;bottom:0}
 #deckLcd{position:absolute;left:0;right:104px;top:0;height:26px;font-size:12px;padding:5px 10px}
 #outKey{position:absolute;right:0;top:0;width:96px;height:26px;font-size:10px;letter-spacing:.14em}
-#srcRow{position:absolute;left:0;right:0;top:36px;height:38px;display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;gap:6px}
-#srcRow .key{font-size:11px}
+#fXf{left:0;right:0;top:34px;height:44px}
+#fXf .trk::before,#fXf .trk::after{position:absolute;top:-15px;font-size:7.5px;letter-spacing:.2em;color:#77748a}
+#fXf .trk::before{content:"FM-1";left:0}#fXf .trk::after{content:"DECK";right:0}
+#deckLcd{cursor:pointer}
 #actRow{position:absolute;left:0;right:0;top:84px;height:58px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #actRow .key{font-size:13px;flex-direction:column;gap:5px}
 #actRow .key small{font-size:8px;letter-spacing:.14em;color:#6f6c80;text-transform:none}
@@ -321,13 +323,7 @@ body{background:radial-gradient(130% 100% at 50% 0%,rgba(var(--acc),.07),transpa
    <div id="deckSide">
     <div class="lcd" id="deckLcd">BEAT · 2 BARS · SYNC</div>
     <button class="key" id="outKey" title="Play the record through the FM-1's speaker"><i class="lamp"></i>ON FM-1</button>
-    <div id="srcRow">
-     <button class="key" data-src="beat"><i class="lamp"></i>BEAT</button>
-     <button class="key" data-src="0"><i class="lamp"></i>1</button>
-     <button class="key" data-src="1"><i class="lamp"></i>2</button>
-     <button class="key" data-src="2"><i class="lamp"></i>3</button>
-     <button class="key" data-src="3"><i class="lamp"></i>4</button>
-    </div>
+    <div class="fd h bip" id="fXf" data-lbl="X-FADE"></div>
     <div id="actRow">
      <button class="key" id="brake">BRAKE<small>spin down · tap to restart</small></button>
      <button class="key" id="spinback">BACKSPIN<small>rewind into the next bar</small></button>
@@ -395,7 +391,7 @@ const $=id=>document.getElementById(id),QA=(s,r=document)=>[...r.querySelectorAl
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ================= state ================= */
-const DEF={look:{c:0,w:0,sync:true},sheet:{faders:0,pads:0},out:'phone',tab:'deck',bpm:120,src:'beat',pitch:0,level:.85,sync:true,cut:true,live:[0,0,0,0],phone:.85,len:2,sel:0,latch:false};
+const DEF={xf:.5,style:0,look:{c:0,w:0,sync:true},sheet:{faders:0,pads:0},out:'phone',tab:'deck',bpm:120,src:'beat',pitch:0,level:.85,sync:true,cut:true,live:[0,0,0,0],phone:.85,len:2,sel:0,latch:false};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('flotillaDeck2')||'{}'))}catch(e){S=Object.assign({},DEF)}
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('flotillaDeck2',JSON.stringify(S))}catch(e){}},300)}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2600)}
@@ -464,7 +460,7 @@ function audio(){
   N.eSend=g(0);N.echo=ctx.createDelay(2);N.eFb=g(.55);N.eTone=ctx.createBiquadFilter();N.eTone.type='lowpass';N.eTone.frequency.value=3200;
   N.gate.connect(N.eSend).connect(N.echo).connect(N.eTone).connect(N.eFb).connect(N.echo);N.eTone.connect(N.master);
   N.rSend=g(0);N.rev=ctx.createConvolver();N.rev.buffer=impulse(2.8);N.gate.connect(N.rSend).connect(N.rev).connect(N.master);
-  N.deckG=g((FL.linked&&S.src==='beat')?0:S.level*S.level*1.2);N.deckG.connect(N.bus);N.smpG=g(.9);N.smpG.connect(N.bus);
+  N.deckG=g(S.level*S.level*1.2*xfG()[1]);N.deckG.connect(N.bus);N.smpG=g(.9);N.smpG.connect(N.bus);
   if(!WK&&!window.GM){toast('The audio engine did not load. Reload the page.');return}
   N.deck=eng('deck',m=>{if(m.st){D.trav=m.st.trav;D.rate=m.st.rate}});N.deck.node.connect(N.deckG);
   N.deck.send({set:{loop:true,slew:.0015}});
@@ -514,7 +510,7 @@ async function find(){
   FL.got=null;FL.ask=true;
   for(const o of outs.filter(likely).sort((a,b)=>likely(b)-likely(a))){FL.out=o;flCC(80,1);for(let t=0;t<45&&!FL.linked;t++)await new Promise(r=>setTimeout(r,10));if(FL.linked)return}
   FL.out=null}finally{FL.ask=false;FL.finding=false;linkUI()}}
-function linked(v){FL.linked=true;FL.ver=v;FL.in=FL.got;FL.ask=false;if(LK){LK.out=FL.out;LK.in=FL.in;LK.access=FL.acc;LK.version=v;LK.linked=true}toast('FM-1 linked · Flotilla link '+v);linkUI();outUI();mixFromFm();liveSend()}
+function linked(v){FL.linked=true;FL.ver=v;FL.in=FL.got;FL.ask=false;if(LK){LK.out=FL.out;LK.in=FL.in;LK.access=FL.acc;LK.version=v;LK.linked=true}toast('FM-1 linked · Flotilla link '+v);linkUI();outUI();mixFromFm();liveSend();xfSend();if(S.src==='beat')deckLoad()}
 function lost(){fmArmed=0;FL.linked=false;if(LK){LK.out=LK.in=null;LK.linked=false;LK.caps=0}FMS.full=[false,false,false,false];FL.in=FL.out=FL.got=null;FL.k={};FL.st={};FL.ticks=[];toast('FM-1 link lost');linkUI();playUI();outUI()}
 function feed(port,d,t){
  const st=d[0];
@@ -525,12 +521,13 @@ function feed(port,d,t){
  if(st===0xBF&&(d[1]===78||d[1]===79))fmLook(d[1],d[2]);
  if(st===0xF8){const a=FL.ticks;a.push(t);if(a.length>97)a.shift();if(a.length>=49&&FL.k[40]==null)setBpm(2500*(a.length-1)/(t-a[0]),'fm');return}
  if(st===0xFA){onFmStart();return}
- if(st===0xB0){const c=d[1],k=KN[c];if(k){FL.k[c]=k[0]+Math.floor((d[2]*(k[1]-k[0])+63)/127);if(c===40)setBpm(FL.k[c],'fm');mixFromFm()}return}
+ if(st===0xB0){const c=d[1],k=KN[c];if(k){FL.k[c]=k[0]+Math.floor((d[2]*(k[1]-k[0])+63)/127);if(c===40)setBpm(FL.k[c],'fm');if(XFC.includes(c)){XB[c]=FL.k[c];if(xfG()[0]<1&&!pads.held(c))flKnob(c,XB[c]*xfG()[0])}mixFromFm()}return}
  if(st===0xBF){const c=d[1],v=d[2];
   if(c===80){if(v>0&&!FL.linked)linked(v);return}
   if(!FL.linked)return;
   const prev=FL.st[c];FL.st[c]=v;
   if(c===81){playUI();if(v&&!prev)onFmStart()}
+  if(c===90&&v!==prev&&S.src==='beat')deckLoad();
   if(c===92&&v===0&&S.sync&&!D.hand&&!D.brake&&!D.spin&&playing())barAlign();
  }}
 let linkState='idle';
@@ -556,33 +553,62 @@ function deckRun(){if(D.hand||D.spin)return;dsend({set:{target:playing()&&!D.bra
 function deckRate(){deckRun();deckLcd()}
 function deckCue(){dsend({cue:1});if(fmOn())flCC(124,0)}
 function barAlign(){if(!D.buf)return;dsend({cue:1})}
-function deckLcd(){const p=(S.pitch*16);$('deckLcd').textContent=`${FL.linked&&S.src==='beat'?'FM-1 GROOVE':D.name} · ${D.bars} BAR${D.bars>1?'S':''} · ${S.sync?'SYNC':'FREE'}${p?` · ${p>0?'+':''}${p.toFixed(1)}%`:''}`}
+function deckLcd(){const p=(S.pitch*16);$('deckLcd').textContent=`${S.src==='beat'?STYLES[S.style%STYLES.length]+' ▸':D.name} · ${D.bars} BAR${D.bars>1?'S':''} · ${S.sync?'SYNC':'FREE'}${p?` · ${p>0?'+':''}${p.toFixed(1)}%`:''}`}
 function deckLoad(){
- let b=null,name='BEAT',bars=2;
+ let b=null,name=STYLES[S.style%STYLES.length],bars=2;
  if(S.src!=='beat'){const s=SL[+S.src];if(s&&s.L){b=s;name='SLOT '+(+S.src+1);bars=s.bars||Math.max(1,Math.round(s.L.length/s.sr/(240/BPM)))}else S.src='beat'}
- if(!b){b=beatBuf();bars=2}
+ if(!b){b=beatBuf(S.style%STYLES.length,fmRoot());bars=2}
  D.buf=b;D.bars=bars;D.name=name;
  if(N.deck){N.deck.send({buf:{L:b.L,R:b.R,sr:b.sr}});deckRun()}
  QA('#srcRow .key').forEach(k=>{const on=k.dataset.src===String(S.src);k.classList.toggle('on',on);k.querySelector('.lamp').classList.toggle('on',on);
   if(k.dataset.src!=='beat')k.disabled=!(SL[+k.dataset.src]&&SL[+k.dataset.src].L)});
  deckLcd();save();outUI()}
 QA('#srcRow .key').forEach(k=>k.onclick=()=>{S.src=k.dataset.src;deckLoad()});
-let BEAT=null;
-function beatBuf(){if(BEAT)return BEAT;
+/* ================= the crossfader's maths ================= */
+const XFC=[36,37,44,24,113,38,105,107],XB={};
+function xfG(x=S.xf){return[Math.min(1,2*(1-x)),Math.min(1,2*x)]}  /* [FM-1 gain, deck gain] */
+function f0(){const g=xfG()[0];return g>=1?S.live[0]:Math.round(S.live[0]*g+16*(1-g))}  /* toward DECK the FM-1 filter opens to HIGH and thins its bass */
+function xfBase(cc){if(XB[cc]!=null)return XB[cc];const i=MIXF.findIndex(m=>m[1]===cc);if(i>=0)return MF[i].p*100;const m=MOREF.find(m=>m[0]===cc);return m?m[2].p*m[1]:70}
+let xfQ=0;function xfSend(){if(!FL.linked||xfQ)return;xfQ=requestAnimationFrame(()=>{xfQ=0;const g=xfG()[0];XFC.forEach(cc=>{if(!pads.held(cc)&&KN[cc])flKnob(cc,xfBase(cc)*g)});if(!D.brake)flLive(0,f0())})}
+function fmRoot(){const r=FL.linked?FL.st[90]:null;return r==null?9:r%12}
+
+/* ================= the deck's own beats: built to sit on top of the FM-1, each with a vocal hit to scratch ================= */
+const STYLES=['BREAK','PERC','BOOM'];const BEATS={};
+function beatBuf(style=0,root=9){const key=style+'/'+root;if(BEATS[key])return BEATS[key];
  const sr=44100,beat=.5,n=Math.round(sr*beat*8),L=new Float32Array(n),R=new Float32Array(n);
- let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
- const add=(t0,fn,len,pan=0)=>{const a=Math.round(t0*sr);for(let i=0;i<len*sr&&a+i<n;i++){const v=fn(i/sr);L[a+i]+=v*(1-Math.max(0,pan));R[a+i]+=v*(1+Math.min(0,pan))}};
- const kick=t=>Math.sin(2*Math.PI*(45*t+90*(1-Math.exp(-t*30))/30))*Math.exp(-t*7)*.95;
- const snare=t=>(rnd()*.7*Math.exp(-t*18)+Math.sin(2*Math.PI*185*t)*.35*Math.exp(-t*25))*.75;
- const hat=t=>rnd()*Math.exp(-t*70)*.22;
- const chord=[220,261.63,329.63,392];
- const stab=t=>{let v=0;for(const f of chord){for(const d of[-.004,.004]){const ph=(f*(1+d)*t)%1;v+=(ph*2-1)*.06}}return v*Math.exp(-t*6)*(1-Math.exp(-t*300))};
- [0,1.75,2.5,4,5.75,6.5].forEach(b=>add(b*beat,kick,.6));
- [1,3,5,7].forEach(b=>add(b*beat,snare,.3));
- for(let s=0;s<16;s++)add(s*beat/2+(s%2?.012:0),hat,.08,s%2?.3:-.3);
- [.5,1.5,3.5,4.5,6].forEach((b,i)=>add(b*beat,stab,.45,i%2?.25:-.25));
+ let seed=7+style*101;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
+ const add=(b,fn,len,pan=0,gain=1)=>{const a=Math.round(b*beat*sr);for(let i=0;i<len*sr;i++){const j=(a+i)%n,v=fn(i/sr)*gain;L[j]+=v*(1-Math.max(0,pan));R[j]+=v*(1+Math.min(0,pan))}};
+ const hz=m=>440*Math.pow(2,(m-69)/12),rt=48+root,f0v=hz(rt+(root>4?0:12)),TAU=2*Math.PI;
+ const kick=t=>Math.sin(TAU*(45*t+90*(1-Math.exp(-t*30))/30))*Math.exp(-t*7)*.95;
+ const snare=t=>(rnd()*.7*Math.exp(-t*18)+Math.sin(TAU*185*t)*.35*Math.exp(-t*25))*.75;
+ const hat=t=>rnd()*Math.exp(-t*70)*.22, ohat=t=>rnd()*Math.exp(-t*11)*.16;
+ const conga=f=>t=>(Math.sin(TAU*f*t*(1+.25*Math.exp(-t*40)))*.8+rnd()*.15*Math.exp(-t*60))*Math.exp(-t*14)*.6;
+ let sh=0;const shaker=t=>{const w=rnd();const v=w-sh;sh=w;return v*.12*Math.min(1,t*120)*Math.exp(-t*28)};
+ const bell=t=>((Math.sin(TAU*540*t)>0?1:-1)*.5+(Math.sin(TAU*800*t)>0?1:-1)*.5)*Math.exp(-t*9)*.09;
+ const rim=t=>(Math.sin(TAU*1700*t)*.6+rnd()*.4)*Math.exp(-t*90)*.35;
+ const sub=t=>Math.sin(TAU*hz(rt-12)*t+Math.sin(TAU*hz(rt-12)*t)*.3*Math.exp(-t*6))*Math.exp(-t*1.6)*.55*Math.min(1,t*200);
+ const chord=[0,3,7,10].map(i=>hz(rt+12+i));
+ const stab=t=>{let v=0;for(const f of chord)for(const d of[-.004,.004]){const ph=(f*(1+d)*t)%1;v+=(ph*2-1)*.05}return v*Math.exp(-t*6)*(1-Math.exp(-t*300))};
+ /* the vocal "ahh": a sung vowel built from formants, the classic thing to scratch */
+ const F=[[800,80,1],[1150,90,.5],[2900,120,.28],[3900,130,.12]],H=[];
+ for(let k=1;k*f0v<5000;k++){const f=k*f0v;let a=0;for(const [c,bw,g] of F)a+=g/(1+((f-c)/bw)**2);H.push([k,a/Math.sqrt(k)])}
+ const vox=t=>{const ph=TAU*f0v*(t+.004*Math.sin(TAU*5.5*t)*t);let v=0;for(const [k,a] of H)v+=a*Math.sin(ph*k);const e=Math.min(1,t*60)*(t<.3?1:Math.max(0,1-(t-.3)*8));return v*e*.32};
+ if(style===0){ /* BREAK: funk drums */
+  [0,1.75,2.5,4,5.5,6.75].forEach(b=>add(b,kick,.6));[1,3,5,7].forEach(b=>add(b,snare,.3));
+  [2.25,3.75,6.25,7.5].forEach(b=>add(b,snare,.2,0,.3));
+  for(let s=0;s<16;s++)if(s!==7&&s!==15)add(s/2+(s%2?.024:0),hat,.08,s%2?.3:-.3);[3.5,7.5].forEach(b=>add(b,ohat,.35,.3));
+  [0,4].forEach(b=>add(b,vox,.45));[2.5,6.5].forEach(b=>add(b,stab,.4,-.2,.6))}
+ else if(style===1){ /* PERC: no kick, so it rides on any FM-1 beat */
+  [[.5,0],[1.5,0],[1.75,1],[3,0],[3.5,1],[4.5,0],[5.5,0],[5.75,1],[7,0],[7.25,1]].forEach(([b,h])=>add(b,conga(h?330:196),.4,h?.35:-.35));
+  for(let s=0;s<32;s++)add(s/4,shaker,.09,.15,s%2?1:.55);
+  [0,1.5,3,4,5.5,7].forEach(b=>add(b,bell,.3,-.1));[1.75,3.25,5.75,7.25].forEach(b=>add(b,rim,.08,.2));
+  add(0,vox,.45);add(4.5,stab,.4,0,.7)}
+ else { /* BOOM: half-time with a sub on the kicks */
+  [0,.75,2.5,4,4.75,6.5].forEach(b=>{add(b,kick,.6);add(b,sub,.9)});[2,6].forEach(b=>add(b,snare,.4,0,1.15));
+  for(let s=0;s<8;s++)add(s+(s%2?.06:0),hat,.08,-.2);for(let s=0;s<8;s++)add(s+.5+.06,hat,.06,.2,.6);
+  [0,4].forEach(b=>add(b,vox,.45));[1.5,5.5].forEach(b=>add(b,stab,.4,.2,.7))}
  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));for(let i=0;i<n;i++){L[i]/=pk*1.1;R[i]/=pk*1.1}
- return BEAT={L,R,sr}}
+ return BEATS[key]={L,R,sr}}
 
 /* scratching through the FM-1's own speaker (needs a Flotilla with the scratch voice: capability bit 3) */
 function fmCan(){return FL.linked&&LK&&(LK.caps&8)&&S.src!=='beat'&&FMS.full[+S.src]}
@@ -590,8 +616,7 @@ function fmOn(){return S.out==='fm'&&fmCan()}
 let fmArmed=0,fmLast=-1;
 function outUI(){const k=$('outKey'),can=!!fmCan(),on=fmOn();k.classList.toggle('on',on);k.querySelector('.lamp').classList.toggle('on',on);k.disabled=!can&&S.out!=='fm';
  const want=on?+S.src+1:0;if(want!==fmArmed&&FL.linked){flCC(120,want);fmArmed=want;fmLast=-1;if(want)flCC(124,0)}
- const quiet=on||(FL.linked&&S.src==='beat');/* linked: the FM-1 is the beat, the deck never plays its own over it */
- if(N.deckG&&ctx)N.deckG.gain.setTargetAtTime(quiet?0:S.level*S.level*1.2,ctx.currentTime,.02);deckLcd()}
+ if(N.deckG&&ctx)N.deckG.gain.setTargetAtTime(on?0:S.level*S.level*1.2*xfG()[1],ctx.currentTime,.02);deckLcd()}
 $('outKey').onclick=()=>{if(!fmCan()&&S.out!=='fm'){toast(!FL.linked?'Link the FM-1 first':!(LK&&LK.caps&8)?'This Flotilla has no scratch voice yet':S.src==='beat'?'Put a sampler slot on the deck first':'Send this slot to the FM-1 first');return}
  S.out=S.out==='fm'?'phone':'fm';save();outUI();toast(S.out==='fm'?'The record now plays through the FM-1':'The record plays through this device')};
 setInterval(()=>{if(!fmOn())return;const v=Math.max(0,Math.min(16383,Math.round(8192+4096*D.rate)));if(Math.abs(v-fmLast)<3)return;fmLast=v;flSend([0xBF,121,v>>7]);flSend([0xBF,122,v&127])},8);
@@ -645,21 +670,25 @@ lever($('sync'),()=>S.sync,v=>{S.sync=v;deckRate()});
 lever($('cut'),()=>S.cut,v=>{S.cut=v});
 const fPitch=fader($('fPitch'),{bip:true,v:.5+S.pitch/2,def:.5,fmt:p=>{const v=(p-.5)*2*16;return(v>0?'+':'')+v.toFixed(1)+'%'},on:p=>{S.pitch=(p-.5)*2;deckRate();save()}});
 const fLevel=fader($('fLevel'),{v:S.level,def:.85,on:p=>{S.level=p;outUI();save()}});
+/* the crossfader: centre plays both at full, each side fades the other one out */
+const fXf=fader($('fXf'),{bip:true,v:S.xf,def:.5,fmt:p=>{const [f,d]=xfG(p);return p<.02?'FM-1':p>.98?'DECK':Math.abs(p-.5)<.01?'BOTH':p<.5?'DK '+Math.round(d*100):'FM '+Math.round(f*100)},
+ on:p=>{S.xf=p;outUI();xfSend();save()}});
+$('deckLcd').onclick=()=>{if(S.src!=='beat')S.src='beat';else S.style=(S.style+1)%STYLES.length;deckLoad();save();toast('Deck: '+STYLES[S.style]+' · scratch it')};
 
 /* ================= the faders page ================= */
 const LIVEF=[['FILTER','LOW','HIGH'],['ENERGY','STRIP','BUILD'],['STUTTER','ROLL','ECHO'],['XFADE','GROOVE','LOOPS']];
 const MIXF=[['KICK',36],['HATS',37],['CHORDS',44],['PAD',24],['VOCALS',113],['PHONE',null]];
 const LF=LIVEF.map(([n,a,b],i)=>{const el=document.createElement('div');el.className='fd';el.style.left=(8+i*62)+'px';$('gLive').appendChild(el);el.dataset.local=i===0?'1':'';
  return fader(el,{lbl:n,bip:true,v:.5+S.live[i]/32,def:.5,fmt:p=>{const v=Math.round((p-.5)*32);return v?(v<0?a:b)+' '+Math.abs(v):'OFF'},
-  on:p=>{S.live[i]=Math.round((p-.5)*32);flLive(i,S.live[i]);if(i===0)fxApply();save()}})});
-function liveSend(){S.live.forEach((v,i)=>flLive(i,v))}
+  on:p=>{S.live[i]=Math.round((p-.5)*32);flLive(i,i?S.live[i]:f0());if(i===0)fxApply();save()}})});
+function liveSend(){S.live.forEach((v,i)=>flLive(i,i?v:f0()))}
 const MF=MIXF.map(([n,cc],i)=>{const el=document.createElement('div');el.className='fd';el.style.left=(8+i*62)+'px';$('gMix').appendChild(el);if(cc)el.dataset.cc=cc;else el.dataset.local='1';
- return fader(el,{lbl:n,v:cc?.7:S.phone,def:cc?.7:.85,fmt:p=>Math.round(p*100),on:p=>{if(cc)flKnob(cc,p*100);else{S.phone=p;if(N.master)N.master.gain.setTargetAtTime(p*p*1.2,ctx.currentTime,.02);save()}}})});
+ return fader(el,{lbl:n,v:cc?.7:S.phone,def:cc?.7:.85,fmt:p=>Math.round(p*100),on:p=>{if(cc){XB[cc]=p*100;flKnob(cc,p*100*xfG()[0])}else{S.phone=p;if(N.master)N.master.gain.setTargetAtTime(p*p*1.2,ctx.currentTime,.02);save()}}})});
 const MORE=[['gGroove',[['CLAP',38],['SWING',39,60],['ARP',105],['LOOPS',107]]],['gSpace',[['REVERB',26],['ECHO',27],['TAPE',55],['RADIO',115],['WARMTH',25],['BASS',22]]]];
 const MOREF=[];MORE.forEach(([w,list])=>list.forEach(([n,cc,hi],i)=>{const el=document.createElement('div');el.className='fd';el.style.left=(8+i*62)+'px';$(w).appendChild(el);el.dataset.cc=cc;hi=hi||100;
- MOREF.push([cc,hi,fader(el,{lbl:n,v:.5,def:.5,fmt:p=>hi===60?Math.round(p*hi)+'%':Math.round(p*100),on:p=>flKnob(cc,p*hi)})])}));
-function mixFromFm(){MIXF.forEach(([n,cc],i)=>{if(cc&&FL.k[cc]!=null&&!pads.held(cc))MF[i].set(FL.k[cc]/100,true)});
- MOREF.forEach(([cc,hi,F])=>{if(FL.k[cc]!=null&&!pads.held(cc))F.set(FL.k[cc]/hi,true)})}
+ MOREF.push([cc,hi,fader(el,{lbl:n,v:.5,def:.5,fmt:p=>hi===60?Math.round(p*hi)+'%':Math.round(p*100),on:p=>{if(XFC.includes(cc)){XB[cc]=p*hi;flKnob(cc,p*hi*xfG()[0])}else flKnob(cc,p*hi)}})])}));
+function mixFromFm(){const kv=cc=>XB[cc]!=null?XB[cc]:FL.k[cc];MIXF.forEach(([n,cc],i)=>{if(cc&&kv(cc)!=null&&!pads.held(cc))MF[i].set(kv(cc)/100,true)});
+ MOREF.forEach(([cc,hi,F])=>{if(kv(cc)!=null&&!pads.held(cc))F.set(kv(cc)/hi,true)})}
 
 /* ================= the sampler ================= */
 const SL=[null,null,null,null];
@@ -763,7 +792,7 @@ const pads=(()=>{
  function lives(p,a){if(FL.linked&&p.live)for(const k in p.live)flLive(+k,p.live[k](a))}
  function down(i,a){const p=PADS[i];if(act.has(i)){act.set(i,a);amt(p,a);lives(p,a);fxApply();return}
   act.set(i,a);knobs(p,a,true);if(p.build&&FL.linked)flCC(82,1);lives(p,a);fxApply();padUI()}
- function up(i){const p=PADS[i];if(!act.has(i))return;act.delete(i);knobs(p,0,false);if(p.build&&FL.linked)flCC(82,2);if(FL.linked&&p.live)for(const k in p.live)flLive(+k,S.live[k]);fxApply();padUI()}
+ function up(i){const p=PADS[i];if(!act.has(i))return;act.delete(i);knobs(p,0,false);if(p.build&&FL.linked)flCC(82,2);if(FL.linked&&p.live)for(const k in p.live)flLive(+k,+k?S.live[k]:f0());fxApply();padUI()}
  function padUI(){padEls.forEach((e,i)=>{const on=act.has(i);e.classList.toggle('on',on);e.style.setProperty('--a',on?(.35+.65*act.get(i)):0)})}
  function all(){for(const i of[...act.keys()])up(i)}
  return{act,down,up,held,padUI,all}})();
