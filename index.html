@@ -464,7 +464,7 @@ function audio(){
   N.eSend=g(0);N.echo=ctx.createDelay(2);N.eFb=g(.55);N.eTone=ctx.createBiquadFilter();N.eTone.type='lowpass';N.eTone.frequency.value=3200;
   N.gate.connect(N.eSend).connect(N.echo).connect(N.eTone).connect(N.eFb).connect(N.echo);N.eTone.connect(N.master);
   N.rSend=g(0);N.rev=ctx.createConvolver();N.rev.buffer=impulse(2.8);N.gate.connect(N.rSend).connect(N.rev).connect(N.master);
-  N.deckG=g(S.level*S.level*1.2);N.deckG.connect(N.bus);N.smpG=g(.9);N.smpG.connect(N.bus);
+  N.deckG=g((FL.linked&&S.src==='beat')?0:S.level*S.level*1.2);N.deckG.connect(N.bus);N.smpG=g(.9);N.smpG.connect(N.bus);
   if(!WK&&!window.GM){toast('The audio engine did not load. Reload the page.');return}
   N.deck=eng('deck',m=>{if(m.st){D.trav=m.st.trav;D.rate=m.st.rate}});N.deck.node.connect(N.deckG);
   N.deck.send({set:{loop:true,slew:.0015}});
@@ -514,8 +514,8 @@ async function find(){
   FL.got=null;FL.ask=true;
   for(const o of outs.filter(likely).sort((a,b)=>likely(b)-likely(a))){FL.out=o;flCC(80,1);for(let t=0;t<45&&!FL.linked;t++)await new Promise(r=>setTimeout(r,10));if(FL.linked)return}
   FL.out=null}finally{FL.ask=false;FL.finding=false;linkUI()}}
-function linked(v){FL.linked=true;FL.ver=v;FL.in=FL.got;FL.ask=false;if(LK){LK.out=FL.out;LK.in=FL.in;LK.access=FL.acc;LK.version=v;LK.linked=true}toast('FM-1 linked · Flotilla link '+v);linkUI();mixFromFm();liveSend()}
-function lost(){fmArmed=0;FL.linked=false;if(LK){LK.out=LK.in=null;LK.linked=false;LK.caps=0}FMS.full=[false,false,false,false];FL.in=FL.out=FL.got=null;FL.k={};FL.st={};FL.ticks=[];toast('FM-1 link lost');linkUI();playUI()}
+function linked(v){FL.linked=true;FL.ver=v;FL.in=FL.got;FL.ask=false;if(LK){LK.out=FL.out;LK.in=FL.in;LK.access=FL.acc;LK.version=v;LK.linked=true}toast('FM-1 linked · Flotilla link '+v);linkUI();outUI();mixFromFm();liveSend()}
+function lost(){fmArmed=0;FL.linked=false;if(LK){LK.out=LK.in=null;LK.linked=false;LK.caps=0}FMS.full=[false,false,false,false];FL.in=FL.out=FL.got=null;FL.k={};FL.st={};FL.ticks=[];toast('FM-1 link lost');linkUI();playUI();outUI()}
 function feed(port,d,t){
  const st=d[0];
  if(!FL.linked&&FL.ask&&st===0xBF&&d[1]===80&&d[2]>0&&!FL.got)FL.got=port;
@@ -556,7 +556,7 @@ function deckRun(){if(D.hand||D.spin)return;dsend({set:{target:playing()&&!D.bra
 function deckRate(){deckRun();deckLcd()}
 function deckCue(){dsend({cue:1});if(fmOn())flCC(124,0)}
 function barAlign(){if(!D.buf)return;dsend({cue:1})}
-function deckLcd(){const p=(S.pitch*16);$('deckLcd').textContent=`${D.name} · ${D.bars} BAR${D.bars>1?'S':''} · ${S.sync?'SYNC':'FREE'}${p?` · ${p>0?'+':''}${p.toFixed(1)}%`:''}`}
+function deckLcd(){const p=(S.pitch*16);$('deckLcd').textContent=`${FL.linked&&S.src==='beat'?'FM-1 GROOVE':D.name} · ${D.bars} BAR${D.bars>1?'S':''} · ${S.sync?'SYNC':'FREE'}${p?` · ${p>0?'+':''}${p.toFixed(1)}%`:''}`}
 function deckLoad(){
  let b=null,name='BEAT',bars=2;
  if(S.src!=='beat'){const s=SL[+S.src];if(s&&s.L){b=s;name='SLOT '+(+S.src+1);bars=s.bars||Math.max(1,Math.round(s.L.length/s.sr/(240/BPM)))}else S.src='beat'}
@@ -590,7 +590,8 @@ function fmOn(){return S.out==='fm'&&fmCan()}
 let fmArmed=0,fmLast=-1;
 function outUI(){const k=$('outKey'),can=!!fmCan(),on=fmOn();k.classList.toggle('on',on);k.querySelector('.lamp').classList.toggle('on',on);k.disabled=!can&&S.out!=='fm';
  const want=on?+S.src+1:0;if(want!==fmArmed&&FL.linked){flCC(120,want);fmArmed=want;fmLast=-1;if(want)flCC(124,0)}
- if(N.deckG&&ctx)N.deckG.gain.setTargetAtTime(on?0:S.level*S.level*1.2,ctx.currentTime,.02)}
+ const quiet=on||(FL.linked&&S.src==='beat');/* linked: the FM-1 is the beat, the deck never plays its own over it */
+ if(N.deckG&&ctx)N.deckG.gain.setTargetAtTime(quiet?0:S.level*S.level*1.2,ctx.currentTime,.02);deckLcd()}
 $('outKey').onclick=()=>{if(!fmCan()&&S.out!=='fm'){toast(!FL.linked?'Link the FM-1 first':!(LK&&LK.caps&8)?'This Flotilla has no scratch voice yet':S.src==='beat'?'Put a sampler slot on the deck first':'Send this slot to the FM-1 first');return}
  S.out=S.out==='fm'?'phone':'fm';save();outUI();toast(S.out==='fm'?'The record now plays through the FM-1':'The record plays through this device')};
 setInterval(()=>{if(!fmOn())return;const v=Math.max(0,Math.min(16383,Math.round(8192+4096*D.rate)));if(Math.abs(v-fmLast)<3)return;fmLast=v;flSend([0xBF,121,v>>7]);flSend([0xBF,122,v&127])},8);
