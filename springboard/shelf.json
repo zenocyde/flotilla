@@ -1,0 +1,57 @@
+{
+ "v": 1,
+ "lock": {
+  "v": 1,
+  "pub": "BAFGr2Ib9lci1eHEM3PZ7StHPl379nwc7kDIkUIV82i7s2N1o2/0Q1ArlT0OX6Kqff78qjog22AwAyh4QfAD0es=",
+  "rounds": 1000000,
+  "salt": "NyFkAZN0wIDv4K1Lw5N5nA==",
+  "iv": "s+F34a4wB4wL/ott",
+  "priv": "1cSLTvrWmlvSreIuJELCW5qDdHy+UadVrwCG1jq242g3zXp4Tfb+OasZ7bvfkSsuD6zMORsOzUECmBfRycGfi3ud+rOgSDklfUelYpo297AzID8b1Nz8T/Vx0V4PZuadzffK6Wytk2jF1QRRgw7/bw89DLSdIgSxLh9G0usxr+AgM5tFFfMDjAEdf7K0AK5tDr1Eu526ccJBfA=="
+ },
+ "items": [
+  {
+   "key": "flotilla",
+   "name": "Flotilla",
+   "version": "1.0.3.9",
+   "product": "FM-1_973",
+   "sha": "f538ea169f550c663f0be7c7a3eb6c05431f5ad439578795ad91068294c203b4",
+   "size": 494943,
+   "date": "2026-12-31",
+   "notes": "First version on our own system. No Bluetooth yet.",
+   "file": "flotilla-1.0.3.9.locked"
+  },
+  {
+   "key": "evenmist",
+   "name": "Evenmist",
+   "version": "1",
+   "product": "FM-1_970",
+   "sha": "8f6a3659c7312e5b35fad8f339cea21cbaeb5bdfc87d05d4b222f9ff2bd7020d",
+   "size": 240991,
+   "date": "2026-12-31",
+   "notes": "First version.",
+   "file": "evenmist-1.locked"
+  },
+  {
+   "key": "catacombs",
+   "name": "Catacombs",
+   "version": "5",
+   "product": "FM-1_971",
+   "sha": "248071acaf91e46d9666968541dedd480d01ea1029b8c4f3498c0ac42140294a",
+   "size": 232799,
+   "date": "2026-12-31",
+   "notes": "First version on the shelf.",
+   "file": "catacombs-5.locked"
+  },
+  {
+   "key": "underscore",
+   "name": "Underscore",
+   "version": "0.2.0",
+   "product": "FM-1_972",
+   "sha": "00d9718a957a016e2caeba7bff0fe43034c7626154d958375fb091f1b5cebfab",
+   "size": 433503,
+   "date": "2026-12-31",
+   "notes": "First version on the shelf.",
+   "file": "underscore-0.2.0.locked"
+  }
+ ]
+}
