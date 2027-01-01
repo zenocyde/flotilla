@@ -12,13 +12,13 @@
   {
    "key": "flotilla",
    "name": "Flotilla",
-   "version": "1.0.3.9",
+   "version": "1.0.4.1",
    "product": "FM-1_973",
-   "sha": "f538ea169f550c663f0be7c7a3eb6c05431f5ad439578795ad91068294c203b4",
+   "sha": "2870756fd801e03e0076191efc63d79582aeaa1035e7b16d948e17c00520fe88",
    "size": 494943,
-   "date": "2026-12-31",
-   "notes": "First version on our own system. No Bluetooth yet.",
-   "file": "flotilla-1.0.3.9.locked"
+   "date": "2027-01-01",
+   "notes": "Test version: film-style wipes between space scenes, a smoother cockpit.",
+   "file": "flotilla-1.0.4.1.locked"
   },
   {
    "key": "evenmist",
@@ -34,13 +34,13 @@
   {
    "key": "catacombs",
    "name": "Catacombs",
-   "version": "5",
+   "version": "6",
    "product": "FM-1_971",
-   "sha": "248071acaf91e46d9666968541dedd480d01ea1029b8c4f3498c0ac42140294a",
+   "sha": "5e449056c8885402449144a2115df98f16ff8728f661d1388c719462c574ffcb",
    "size": 232799,
-   "date": "2026-12-31",
-   "notes": "First version on the shelf.",
-   "file": "catacombs-5.locked"
+   "date": "2027-01-01",
+   "notes": "A hidden memory fault fixed.",
+   "file": "catacombs-6.locked"
   },
   {
    "key": "underscore",
