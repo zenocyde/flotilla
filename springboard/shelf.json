@@ -12,13 +12,13 @@
   {
    "key": "flotilla",
    "name": "Flotilla",
-   "version": "1.0.4.1",
+   "version": "1.0.4.2",
    "product": "FM-1_973",
-   "sha": "2870756fd801e03e0076191efc63d79582aeaa1035e7b16d948e17c00520fe88",
+   "sha": "1416b035360fea49a7ff6baded5479ac67b4b41b9e6acfce357182c63e072b21",
    "size": 494943,
    "date": "2027-01-01",
-   "notes": "Test version: film-style wipes between space scenes, a smoother cockpit.",
-   "file": "flotilla-1.0.4.1.locked"
+   "notes": "Test version: longer scenes in Space, wipes only at real scene changes.",
+   "file": "flotilla-1.0.4.2.locked"
   },
   {
    "key": "evenmist",
