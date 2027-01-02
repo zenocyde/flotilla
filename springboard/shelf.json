@@ -12,13 +12,13 @@
   {
    "key": "flotilla",
    "name": "Flotilla",
-   "version": "1.0.4.2",
+   "version": "1.0.4.3",
    "product": "FM-1_973",
-   "sha": "1416b035360fea49a7ff6baded5479ac67b4b41b9e6acfce357182c63e072b21",
+   "sha": "52e11b386416a8401815705258dff2c7aa3bdb1c20b80379006e9ef8af587bd7",
    "size": 494943,
-   "date": "2027-01-01",
-   "notes": "Test version: longer scenes in Space, wipes only at real scene changes.",
-   "file": "flotilla-1.0.4.2.locked"
+   "date": "2027-01-02",
+   "notes": "Test version: no scene wipes across the news.",
+   "file": "flotilla-1.0.4.3.locked"
   },
   {
    "key": "evenmist",
